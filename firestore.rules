@@ -1,0 +1,703 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ------------------------------------------------------------------
+    // Global Helpers
+    // ------------------------------------------------------------------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function verifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function authEmailLower() {
+      return request.auth.token.email is string ? request.auth.token.email.lower() : '';
+    }
+
+    function isValidEmailId(id) {
+      return id is string &&
+        id.size() >= 5 &&
+        id.size() <= 120 &&
+        id.matches('^[a-z0-9._%+\\-]+@[a-z0-9.\\-]+\\.[a-z]{2,}$');
+    }
+
+    function isBootstrapSuperAdmin() {
+      return isSignedIn() &&
+        request.auth.token.email_verified == true &&
+        authEmailLower() == 'mrxsujithop@gmail.com';
+    }
+
+    function isDefaultModerator() {
+      return isSignedIn() &&
+        request.auth.token.email_verified == true &&
+        authEmailLower() == 'gunamad2004@gmail.com';
+    }
+
+    function adminDocPath() {
+      return /databases/$(database)/documents/admins/$(authEmailLower());
+    }
+
+    function hasActiveAdminRecord() {
+      return isSignedIn() &&
+        request.auth.token.email_verified == true &&
+        authEmailLower().size() >= 5 &&
+        exists(adminDocPath()) &&
+        get(adminDocPath()).data.active == true;
+    }
+
+    function isSuperAdmin() {
+      return isBootstrapSuperAdmin() || (
+        hasActiveAdminRecord() &&
+        get(adminDocPath()).data.role == 'super_admin'
+      );
+    }
+
+    function isAdmin() {
+      return isSuperAdmin() ||
+        (hasActiveAdminRecord() && get(adminDocPath()).data.role in ['super_admin', 'admin']) ||
+        (isDefaultModerator() && !exists(adminDocPath()));
+    }
+
+    function isValidAdminRecord(data, emailId) {
+      return data.keys().hasAll(['email', 'displayName', 'role', 'active', 'addedBy', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['email', 'displayName', 'role', 'active', 'addedBy', 'createdAt', 'updatedAt']) &&
+        data.email is string && data.email.lower() == emailId && data.email.size() <= 120 &&
+        data.displayName is string && data.displayName.size() <= 100 &&
+        data.role in ['super_admin', 'admin'] &&
+        data.active is bool &&
+        data.addedBy is string && data.addedBy.size() <= 120;
+    }
+
+    function isOptString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isOptNumber(data, key, minVal, maxVal) {
+      return !(key in data) || ((data[key] is int || data[key] is float) && data[key] >= minVal && data[key] <= maxVal);
+    }
+
+    function isOptUrlList(data, key, maxItems) {
+      return !(key in data) || (
+        data[key] is list &&
+        data[key].size() <= maxItems &&
+        (data[key].size() == 0 || (data[key][0] is string && data[key][0].size() <= 600))
+      );
+    }
+
+    function hasCreateTimestamps(data) {
+      return data.createdAt == request.time && data.updatedAt == request.time;
+    }
+
+    function hasUpdateTimestamps(data, prev) {
+      return data.createdAt == prev.createdAt && data.updatedAt == request.time;
+    }
+
+    // ------------------------------------------------------------------
+    // Validation Blueprints
+    // ------------------------------------------------------------------
+    function isValidProduct(data) {
+      return data.keys().hasAll([
+          'productCode', 'name', 'brand', 'model', 'category', 'condition',
+          'price', 'negotiable', 'images', 'description', 'knownDefects',
+          'testingStatus', 'tspcStatus', 'warrantyAvailable', 'sellerType',
+          'stockOwnership', 'location', 'status', 'lastConfirmedAt',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'productCode', 'name', 'brand', 'model', 'category', 'condition',
+          'price', 'negotiable', 'images', 'description', 'knownDefects',
+          'testingStatus', 'tspcStatus', 'tspcCertId', 'warrantyAvailable',
+          'warrantyDuration', 'sellerType', 'stockOwnership', 'location',
+          'status', 'lastConfirmedAt', 'createdAt', 'updatedAt',
+          'viewCount', 'quantity', 'conditionGrade', 'sellerUid'
+        ]) &&
+        data.productCode is string && data.productCode.size() >= 1 && data.productCode.size() <= 40 &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 140 &&
+        data.brand is string && data.brand.size() <= 60 &&
+        data.model is string && data.model.size() <= 80 &&
+        data.category is string && data.category.size() <= 60 &&
+        data.condition in ['New', 'Used', 'Refurbished', 'Recovered'] &&
+        (data.price is int || data.price is float) && data.price >= 0 && data.price <= 10000000 &&
+        data.negotiable is bool &&
+        isOptUrlList(data, 'images', 10) &&
+        data.description is string && data.description.size() <= 3000 &&
+        data.knownDefects is string && data.knownDefects.size() <= 1000 &&
+        data.testingStatus is string && data.testingStatus.size() <= 120 &&
+        data.tspcStatus in ['Not Inspected', 'Pending', 'PASSED', 'PASSED WITH DISCLOSED ISSUES', 'FAILED', 'INSPECTION INCOMPLETE'] &&
+        isOptString(data, 'tspcCertId', 60) &&
+        data.warrantyAvailable is bool &&
+        isOptString(data, 'warrantyDuration', 80) &&
+        data.sellerType in ['THEOS PC', 'Dealer', 'Individual'] &&
+        data.stockOwnership in ['Owned Inventory', 'Sourced via Dealer', 'Seller Consignment'] &&
+        data.location is string && data.location.size() <= 100 &&
+        data.status in ['AVAILABLE', 'ENQUIRY RECEIVED', 'RESERVED', 'SOLD', 'UNAVAILABLE'] &&
+        data.lastConfirmedAt is string && data.lastConfirmedAt.size() <= 40 &&
+        (!('viewCount' in data) || (data.viewCount is int && data.viewCount >= 0)) &&
+        (!('quantity' in data) || (data.quantity is int && data.quantity >= 0 && data.quantity <= 1000)) &&
+        (!('sellerUid' in data) || isValidId(data.sellerUid)) &&
+        (!('conditionGrade' in data) || data.conditionGrade in ['', 'Like new', 'Good', 'Fair', 'For repair / parts']);
+    }
+
+    function isValidProductEnquiry(data) {
+      return data.keys().hasAll([
+          'refId', 'productId', 'productName', 'customerName', 'whatsapp',
+          'location', 'message', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'refId', 'productId', 'productName', 'customerName', 'whatsapp',
+          'email', 'location', 'message', 'status', 'adminNotes',
+          'createdAt', 'updatedAt', 'ownerUid'
+        ]) &&
+        (!('ownerUid' in data) || isValidId(data.ownerUid)) &&
+        data.refId is string && data.refId.size() <= 40 && data.refId.matches('^ENQ-[A-Za-z0-9\\-]+$') &&
+        data.productId is string && data.productId.size() >= 1 && data.productId.size() <= 128 &&
+        data.productName is string && data.productName.size() <= 140 &&
+        data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 100 &&
+        data.whatsapp is string && data.whatsapp.size() >= 8 && data.whatsapp.size() <= 20 &&
+        isOptString(data, 'email', 120) &&
+        data.location is string && data.location.size() <= 100 &&
+        data.message is string && data.message.size() <= 1500 &&
+        data.status in ['ENQUIRY RECEIVED', 'CONTACTED', 'RESERVED', 'CLOSED'] &&
+        isOptString(data, 'adminNotes', 2000);
+    }
+
+    function isValidWtbEnquiry(data) {
+      return data.keys().hasAll([
+          'refId', 'customerName', 'whatsapp', 'category', 'productName',
+          'quantity', 'conditionPreference', 'budgetMin', 'budgetMax',
+          'location', 'pinCode', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'refId', 'customerName', 'whatsapp', 'email', 'category',
+          'productName', 'preferredBrand', 'quantity', 'conditionPreference',
+          'budgetMin', 'budgetMax', 'expectedPurchaseDate', 'location',
+          'pinCode', 'notes', 'referenceImageUrl', 'status', 'adminNotes',
+          'createdAt', 'updatedAt', 'ownerUid'
+        ]) &&
+        (!('ownerUid' in data) || isValidId(data.ownerUid)) &&
+        data.refId is string && data.refId.size() <= 40 && data.refId.matches('^WTB-[A-Za-z0-9\\-]+$') &&
+        data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 100 &&
+        data.whatsapp is string && data.whatsapp.size() >= 8 && data.whatsapp.size() <= 20 &&
+        isOptString(data, 'email', 120) &&
+        data.category is string && data.category.size() <= 60 &&
+        data.productName is string && data.productName.size() >= 2 && data.productName.size() <= 140 &&
+        isOptString(data, 'preferredBrand', 60) &&
+        (data.quantity is int || data.quantity is float) && data.quantity >= 1 && data.quantity <= 1000 &&
+        data.conditionPreference in ['New', 'Used', 'Either'] &&
+        (data.budgetMin is int || data.budgetMin is float) && data.budgetMin >= 0 && data.budgetMin <= 10000000 &&
+        (data.budgetMax is int || data.budgetMax is float) && data.budgetMax >= 0 && data.budgetMax <= 10000000 &&
+        isOptString(data, 'expectedPurchaseDate', 40) &&
+        data.location is string && data.location.size() <= 100 &&
+        data.pinCode is string && data.pinCode.size() <= 12 &&
+        isOptString(data, 'notes', 2000) &&
+        isOptString(data, 'referenceImageUrl', 600) &&
+        data.status in ['ENQUIRY RECEIVED', 'SOURCING', 'QUOTED', 'CLOSED', 'CANCELLED'] &&
+        isOptString(data, 'adminNotes', 2000);
+    }
+
+    function isValidWtsEnquiry(data) {
+      return data.keys().hasAll([
+          'refId', 'sellerName', 'whatsapp', 'category', 'brand', 'exactModel',
+          'quantity', 'expectedPrice', 'condition', 'hasInvoice', 'location',
+          'pinCode', 'ownerConfirmed', 'inspectionAgreed', 'status',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'refId', 'sellerName', 'whatsapp', 'email', 'category', 'brand',
+          'exactModel', 'quantity', 'expectedPrice', 'condition', 'purchaseDate',
+          'remainingWarranty', 'hasInvoice', 'knownIssues', 'previousRepairs',
+          'physicalDamage', 'missingComponents', 'serialNumber', 'imageUrls',
+          'location', 'pinCode', 'notes', 'ownerConfirmed', 'inspectionAgreed',
+          'status', 'negotiatedPrice', 'inspectionAssigned', 'adminNotes',
+          'convertedProductId', 'assuranceRequested', 'createdAt', 'updatedAt', 'ownerUid', 'sellerUid'
+        ]) &&
+        (!('ownerUid' in data) || isValidId(data.ownerUid)) &&
+        (!('sellerUid' in data) || (isValidId(data.sellerUid) && data.sellerUid == data.ownerUid)) &&
+        data.refId is string && data.refId.size() <= 40 && data.refId.matches('^WTS-[A-Za-z0-9\\-]+$') &&
+        data.sellerName is string && data.sellerName.size() >= 2 && data.sellerName.size() <= 100 &&
+        data.whatsapp is string && data.whatsapp.size() >= 8 && data.whatsapp.size() <= 20 &&
+        isOptString(data, 'email', 120) &&
+        data.category is string && data.category.size() <= 60 &&
+        data.brand is string && data.brand.size() <= 60 &&
+        data.exactModel is string && data.exactModel.size() >= 2 && data.exactModel.size() <= 140 &&
+        (data.quantity is int || data.quantity is float) && data.quantity >= 1 && data.quantity <= 1000 &&
+        (data.expectedPrice is int || data.expectedPrice is float) && data.expectedPrice >= 0 && data.expectedPrice <= 10000000 &&
+        data.condition in ['New', 'Used', 'Refurbished', 'Recovered'] &&
+        isOptString(data, 'purchaseDate', 40) &&
+        isOptString(data, 'remainingWarranty', 120) &&
+        data.hasInvoice is bool &&
+        isOptString(data, 'knownIssues', 1200) &&
+        isOptString(data, 'previousRepairs', 1000) &&
+        isOptString(data, 'physicalDamage', 1000) &&
+        isOptString(data, 'missingComponents', 600) &&
+        isOptString(data, 'serialNumber', 120) &&
+        isOptUrlList(data, 'imageUrls', 8) &&
+        data.location is string && data.location.size() <= 100 &&
+        data.pinCode is string && data.pinCode.size() <= 12 &&
+        isOptString(data, 'notes', 2000) &&
+        data.ownerConfirmed is bool &&
+        data.inspectionAgreed is bool &&
+        (!('assuranceRequested' in data) || data.assuranceRequested is bool) &&
+        data.status in ['ENQUIRY RECEIVED', 'UNDER REVIEW', 'INSPECTION SCHEDULED', 'NEGOTIATING', 'ACCEPTED', 'CONVERTED', 'REJECTED'] &&
+        isOptNumber(data, 'negotiatedPrice', 0, 10000000) &&
+        isOptString(data, 'inspectionAssigned', 100) &&
+        isOptString(data, 'adminNotes', 2000) &&
+        isOptString(data, 'convertedProductId', 128);
+    }
+
+    function isValidServiceRequest(data) {
+      return data.keys().hasAll([
+          'refId', 'customerName', 'phone', 'deviceCategory', 'brand', 'model',
+          'issueDescription', 'serviceType', 'modePreference', 'location',
+          'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'refId', 'customerName', 'phone', 'email', 'deviceCategory', 'brand',
+          'model', 'serialNumber', 'issueDescription', 'previousRepairHistory',
+          'serviceType', 'modePreference', 'location', 'preferredSlot',
+          'imageUrls', 'additionalInfo', 'status', 'technician', 'diagnosis',
+          'diagnosisFee', 'repairCost', 'afterImageUrls', 'adminNotes',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.refId is string && data.refId.size() <= 40 && data.refId.matches('^SRV-[A-Za-z0-9\\-]+$') &&
+        data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 100 &&
+        data.phone is string && data.phone.size() >= 8 && data.phone.size() <= 20 &&
+        isOptString(data, 'email', 120) &&
+        data.deviceCategory is string && data.deviceCategory.size() <= 60 &&
+        data.brand is string && data.brand.size() <= 60 &&
+        data.model is string && data.model.size() <= 120 &&
+        isOptString(data, 'serialNumber', 120) &&
+        data.issueDescription is string && data.issueDescription.size() >= 5 && data.issueDescription.size() <= 2000 &&
+        isOptString(data, 'previousRepairHistory', 1000) &&
+        data.serviceType is string && data.serviceType.size() <= 120 &&
+        data.modePreference in ['Off-site', 'On-site', 'Flexible'] &&
+        data.location is string && data.location.size() <= 120 &&
+        isOptString(data, 'preferredSlot', 80) &&
+        isOptUrlList(data, 'imageUrls', 8) &&
+        isOptString(data, 'additionalInfo', 1500) &&
+        data.status in [
+          'ENQUIRY RECEIVED', 'AWAITING INSPECTION', 'DEVICE RECEIVED',
+          'UNDER DIAGNOSIS', 'QUOTATION SENT', 'AWAITING CUSTOMER APPROVAL',
+          'REPAIR IN PROGRESS', 'TESTING', 'COMPLETED', 'DISPATCHED', 'CANCELLED'
+        ] &&
+        isOptString(data, 'technician', 80) &&
+        isOptString(data, 'diagnosis', 2000) &&
+        isOptNumber(data, 'diagnosisFee', 0, 1000000) &&
+        isOptNumber(data, 'repairCost', 0, 10000000) &&
+        isOptUrlList(data, 'afterImageUrls', 8) &&
+        isOptString(data, 'adminNotes', 2000);
+    }
+
+    function isValidCertificateVerification(data) {
+      return data.keys().hasAll([
+          'certificateId', 'productName', 'brand', 'model', 'category',
+          'inspectionDate', 'technicianName', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'certificateId', 'productName', 'brand', 'model', 'category',
+          'condition', 'physicalCondition', 'portInspection', 'functionalTesting',
+          'stressTesting', 'temperatureNotes', 'componentVerification',
+          'knownFaults', 'repairHistorySummary', 'inspectionDate',
+          'technicianName', 'status', 'supportingImages', 'createdAt', 'updatedAt'
+        ]) &&
+        data.certificateId is string && data.certificateId.size() <= 60 && data.certificateId.matches('^TSPC-[A-Za-z0-9\\-]+$') &&
+        data.productName is string && data.productName.size() <= 140 &&
+        data.brand is string && data.brand.size() <= 60 &&
+        data.model is string && data.model.size() <= 100 &&
+        data.category is string && data.category.size() <= 60 &&
+        isOptString(data, 'condition', 40) &&
+        isOptString(data, 'physicalCondition', 600) &&
+        isOptString(data, 'portInspection', 600) &&
+        isOptString(data, 'functionalTesting', 600) &&
+        isOptString(data, 'stressTesting', 600) &&
+        isOptString(data, 'temperatureNotes', 400) &&
+        isOptString(data, 'componentVerification', 600) &&
+        isOptString(data, 'knownFaults', 800) &&
+        isOptString(data, 'repairHistorySummary', 800) &&
+        data.inspectionDate is string && data.inspectionDate.size() <= 40 &&
+        data.technicianName is string && data.technicianName.size() <= 80 &&
+        data.status in ['PASSED', 'PASSED WITH DISCLOSED ISSUES', 'FAILED', 'INSPECTION INCOMPLETE'] &&
+        isOptUrlList(data, 'supportingImages', 8);
+    }
+
+    // ------------------------------------------------------------------
+    // Startup Connection Probe
+    // ------------------------------------------------------------------
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // ------------------------------------------------------------------
+    // Public Read / Admin Write Collections (Zero PII / Serials)
+    // ------------------------------------------------------------------
+    match /products/{productId} {
+      allow get: if isValidId(productId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(productId) && isValidProduct(incoming()) && hasCreateTimestamps(incoming());
+      allow update: if isAdmin() && isValidId(productId) && isValidProduct(incoming()) && hasUpdateTimestamps(incoming(), existing()) && incoming().get('sellerUid', '') == existing().get('sellerUid', '');
+      // Public visits may increment ONLY the count by exactly one. Do not
+      // change the listing timestamp or any public product information.
+      allow update: if isValidId(productId) &&
+        existing().status in ['AVAILABLE', 'ENQUIRY RECEIVED', 'RESERVED'] &&
+        existing().get('quantity', 1) > 0 &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['viewCount']) &&
+        incoming().viewCount is int &&
+        incoming().viewCount == existing().get('viewCount', 0) + 1;
+      allow delete: if isSuperAdmin() && isValidId(productId);
+    }
+
+    // Seller submissions are never written to products until admin approval.
+    match /listingDrafts/{draftId} {
+      allow get, list: if isAdmin();
+      allow create: if isAdmin() && isValidId(draftId) && isValidProduct(incoming()) && hasCreateTimestamps(incoming());
+      allow update: if isAdmin() && isValidId(draftId) && isValidProduct(incoming()) && hasUpdateTimestamps(incoming(), existing()) && incoming().get('sellerUid', '') == existing().get('sellerUid', '');
+      allow delete: if isAdmin() && isValidId(draftId);
+    }
+
+    match /categories/{categoryId} {
+      allow get: if isValidId(categoryId);
+      allow list: if true;
+      allow create, update, delete: if isSuperAdmin() && isValidId(categoryId);
+    }
+
+    match /serviceCatalog/{serviceId} {
+      allow get: if isValidId(serviceId);
+      allow list: if true;
+      allow create, update, delete: if isSuperAdmin() && isValidId(serviceId);
+    }
+
+    match /communityEvents/{eventId} {
+      allow get: if isValidId(eventId);
+      allow list: if true;
+      allow create, update: if isAdmin() && isValidId(eventId);
+      allow delete: if isSuperAdmin() && isValidId(eventId);
+    }
+
+    match /siteSettings/{docId} {
+      allow get: if docId == 'public' || isAdmin();
+      allow list: if isSuperAdmin();
+      allow create, update: if isSuperAdmin() && docId == 'public' && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // Public exact-ID verification only (no bulk list scraping for non-admins)
+    match /certificateVerifications/{certId} {
+      allow get: if isValidId(certId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(certId) && isValidCertificateVerification(incoming()) && hasCreateTimestamps(incoming());
+      allow update: if isAdmin() && isValidId(certId) && isValidCertificateVerification(incoming()) && hasUpdateTimestamps(incoming(), existing());
+      allow delete: if isSuperAdmin() && isValidId(certId);
+    }
+
+    // ------------------------------------------------------------------
+    // Public Create Intake / Admin Read-Write (PII Protected)
+    // ------------------------------------------------------------------
+    match /productEnquiries/{enquiryId} {
+      allow create: if isValidId(enquiryId) &&
+        isValidProductEnquiry(incoming()) &&
+        incoming().refId == enquiryId &&
+        incoming().status == 'ENQUIRY RECEIVED' &&
+        (!('ownerUid' in incoming()) || (verifiedUser() && incoming().ownerUid == request.auth.uid &&
+          getAfter(/databases/$(database)/documents/accountActivity/$(request.auth.uid)/entries/$(enquiryId)).data.kind == 'BUY')) &&
+        !('adminNotes' in incoming()) &&
+        hasCreateTimestamps(incoming()) &&
+        exists(/databases/$(database)/documents/products/$(incoming().productId)) &&
+        get(/databases/$(database)/documents/products/$(incoming().productId)).data.status in ['AVAILABLE', 'ENQUIRY RECEIVED', 'RESERVED'] &&
+        get(/databases/$(database)/documents/products/$(incoming().productId)).data.get('quantity', 1) > 0;
+      allow get, list: if isAdmin();
+      allow update: if isAdmin() && isValidId(enquiryId) && isValidProductEnquiry(incoming()) &&
+        incoming().refId == existing().refId &&
+        incoming().get('ownerUid', '') == existing().get('ownerUid', '') &&
+        hasUpdateTimestamps(incoming(), existing());
+      allow delete: if isSuperAdmin() && isValidId(enquiryId);
+    }
+
+    match /wtbEnquiries/{enquiryId} {
+      allow create: if isValidId(enquiryId) &&
+        isValidWtbEnquiry(incoming()) &&
+        incoming().refId == enquiryId &&
+        incoming().status == 'ENQUIRY RECEIVED' &&
+        (!('ownerUid' in incoming()) || (verifiedUser() && incoming().ownerUid == request.auth.uid &&
+          getAfter(/databases/$(database)/documents/accountActivity/$(request.auth.uid)/entries/$(enquiryId)).data.kind == 'WTB')) &&
+        !('adminNotes' in incoming()) &&
+        hasCreateTimestamps(incoming());
+      allow get, list: if isAdmin();
+      allow update: if isAdmin() && isValidId(enquiryId) && isValidWtbEnquiry(incoming()) &&
+        incoming().refId == existing().refId &&
+        incoming().get('ownerUid', '') == existing().get('ownerUid', '') &&
+        hasUpdateTimestamps(incoming(), existing());
+      allow delete: if isSuperAdmin() && isValidId(enquiryId);
+    }
+
+    match /wtsEnquiries/{enquiryId} {
+      allow create: if isValidId(enquiryId) &&
+        isValidWtsEnquiry(incoming()) &&
+        incoming().refId == enquiryId &&
+        incoming().status == 'ENQUIRY RECEIVED' &&
+        (!('ownerUid' in incoming()) || (verifiedUser() && incoming().ownerUid == request.auth.uid &&
+          getAfter(/databases/$(database)/documents/accountActivity/$(request.auth.uid)/entries/$(enquiryId)).data.kind == 'SELL')) &&
+        (!('sellerUid' in incoming()) || (verifiedUser() && incoming().sellerUid == request.auth.uid &&
+          get(/databases/$(database)/documents/sellerProfiles/$(request.auth.uid)).data.published == true)) &&
+        incoming().ownerConfirmed == true &&
+        incoming().inspectionAgreed == true &&
+        !('adminNotes' in incoming()) &&
+        !('negotiatedPrice' in incoming()) &&
+        !('inspectionAssigned' in incoming()) &&
+        !('convertedProductId' in incoming()) &&
+        hasCreateTimestamps(incoming());
+      allow get, list: if isAdmin();
+      allow update: if isAdmin() && isValidId(enquiryId) && isValidWtsEnquiry(incoming()) &&
+        incoming().refId == existing().refId &&
+        incoming().get('ownerUid', '') == existing().get('ownerUid', '') &&
+        incoming().get('sellerUid', '') == existing().get('sellerUid', '') &&
+        hasUpdateTimestamps(incoming(), existing());
+      allow delete: if isSuperAdmin() && isValidId(enquiryId);
+    }
+
+    match /serviceRequests/{requestId} {
+      allow create: if isValidId(requestId) &&
+        isValidServiceRequest(incoming()) &&
+        incoming().status == 'ENQUIRY RECEIVED' &&
+        !('adminNotes' in incoming()) &&
+        !('technician' in incoming()) &&
+        !('diagnosis' in incoming()) &&
+        !('diagnosisFee' in incoming()) &&
+        !('repairCost' in incoming()) &&
+        !('afterImageUrls' in incoming()) &&
+        hasCreateTimestamps(incoming());
+      allow get, list: if isAdmin();
+      allow update: if isAdmin() && isValidId(requestId) && isValidServiceRequest(incoming()) &&
+        incoming().refId == existing().refId &&
+        hasUpdateTimestamps(incoming(), existing());
+      allow delete: if isSuperAdmin() && isValidId(requestId);
+    }
+
+    // ------------------------------------------------------------------
+    // Admin Operations & Strictly Super-Admin-Only Private Collections
+    // ------------------------------------------------------------------
+    match /inventory/{inventoryId} {
+      allow get, list, create, update: if isAdmin();
+      allow delete: if isSuperAdmin();
+    }
+
+    match /dealers/{dealerId} {
+      allow get, list, create, update, delete: if isSuperAdmin();
+    }
+
+    function validDealTransition(prevStatus, nextStatus) {
+      return nextStatus == prevStatus ||
+        (prevStatus == 'QUOTED' && nextStatus in ['ACCEPTED', 'CANCELLED']) ||
+        (prevStatus == 'ACCEPTED' && nextStatus in ['INSPECTION', 'READY_TO_SHIP', 'CANCELLED', 'DISPUTED']) ||
+        (prevStatus == 'INSPECTION' && nextStatus in ['READY_TO_SHIP', 'CANCELLED', 'DISPUTED']) ||
+        (prevStatus == 'READY_TO_SHIP' && nextStatus in ['SHIPPED', 'DELIVERED', 'DISPUTED', 'CANCELLED']) ||
+        (prevStatus == 'SHIPPED' && nextStatus in ['DELIVERED', 'DISPUTED']) ||
+        (prevStatus == 'DELIVERED' && nextStatus in ['COMPLETED', 'DISPUTED']) ||
+        (prevStatus == 'DISPUTED' && nextStatus in ['INSPECTION', 'READY_TO_SHIP', 'SHIPPED', 'DELIVERED', 'CANCELLED']);
+    }
+
+    // Private financial/workflow deal records (Super Admin only).
+    match /marketplaceDeals/{dealId} {
+      allow get, list: if isSuperAdmin();
+      allow create: if isSuperAdmin() && isValidId(dealId) && hasCreateTimestamps(incoming()) &&
+        incoming().status == 'QUOTED';
+      // Quote amounts are frozen once created; create a revised quote instead.
+      allow update: if isSuperAdmin() && isValidId(dealId) && hasUpdateTimestamps(incoming(), existing()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'tracking', 'deliveredOn', 'packingEvidence', 'unboxingEvidence',
+          'inspectionPassed', 'resolutionNotes', 'updatedAt'
+        ]) &&
+        validDealTransition(existing().status, incoming().status) &&
+        incoming().packingEvidence is bool && incoming().unboxingEvidence is bool &&
+        incoming().inspectionPassed is bool &&
+        isOptString(incoming(), 'tracking', 200) &&
+        isOptString(incoming(), 'deliveredOn', 10) &&
+        isOptString(incoming(), 'resolutionNotes', 2000) &&
+        (!(incoming().status in ['DELIVERED', 'COMPLETED']) || incoming().deliveredOn.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')) &&
+        (incoming().status != 'SHIPPED' || incoming().tracking.size() > 0) &&
+        (incoming().mode != 'ASSURANCE' || !(incoming().status in ['READY_TO_SHIP', 'SHIPPED', 'DELIVERED', 'COMPLETED']) || incoming().inspectionPassed == true);
+      allow delete: if false;
+    }
+
+    match /transactions/{transactionId} {
+      allow get, list, create, update, delete: if isSuperAdmin();
+    }
+
+    match /warranties/{warrantyId} {
+      allow get, list, create, update, delete: if isSuperAdmin();
+    }
+
+    match /warrantyClaims/{claimId} {
+      allow get, list, create, update, delete: if isSuperAdmin();
+    }
+
+    match /certifications/{certId} {
+      allow get, list, create, update: if isAdmin();
+      allow delete: if isSuperAdmin();
+    }
+
+    match /notifications/{notificationId} {
+      allow get, list, create, update: if isAdmin();
+      allow delete: if isSuperAdmin();
+    }
+
+    match /admins/{emailId} {
+      allow get: if isSignedIn() && (
+        (request.auth.token.email_verified == true && authEmailLower() == emailId) ||
+        isSuperAdmin()
+      );
+      allow list: if isSuperAdmin();
+      allow create: if isSuperAdmin() &&
+        isValidEmailId(emailId) &&
+        isValidAdminRecord(incoming(), emailId) &&
+        hasCreateTimestamps(incoming());
+      allow update: if isSuperAdmin() &&
+        isValidEmailId(emailId) &&
+        isValidAdminRecord(incoming(), emailId) &&
+        incoming().email == existing().email &&
+        hasUpdateTimestamps(incoming(), existing());
+      allow delete: if isSuperAdmin() && isValidEmailId(emailId);
+    }
+
+    match /users/{uid} {
+      allow get: if isSignedIn() && (request.auth.uid == uid || isSuperAdmin());
+      allow list: if isSuperAdmin();
+      allow create: if isSignedIn() && isValidId(uid) && request.auth.uid == uid &&
+        incoming().keys().hasAll(['uid', 'email', 'displayName', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['uid', 'email', 'displayName', 'createdAt', 'updatedAt']) &&
+        incoming().uid == request.auth.uid &&
+        incoming().email is string && incoming().email.size() <= 120 &&
+        incoming().displayName is string && incoming().displayName.size() <= 100 &&
+        hasCreateTimestamps(incoming());
+      allow update: if isSignedIn() && isValidId(uid) && request.auth.uid == uid &&
+        incoming().keys().hasOnly(['uid', 'email', 'displayName', 'createdAt', 'updatedAt']) &&
+        incoming().uid == existing().uid &&
+        incoming().email == existing().email &&
+        hasUpdateTimestamps(incoming(), existing());
+      allow delete: if isSuperAdmin();
+    }
+
+    // Append-only audit log (Super Admin read only)
+    match /auditLogs/{logId} {
+      allow get, list: if isSuperAdmin();
+      allow create: if isAdmin() && isValidId(logId) &&
+        incoming().keys().hasAll(['actorUid', 'actorEmail', 'action', 'entityType', 'entityId', 'summary', 'createdAt']) &&
+        incoming().keys().hasOnly(['actorUid', 'actorEmail', 'action', 'entityType', 'entityId', 'summary', 'createdAt']) &&
+        incoming().actorUid == request.auth.uid &&
+        incoming().summary is string && incoming().summary.size() <= 500 &&
+        incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    // Customers publish only explicitly chosen display fields. No public email/phone.
+    match /sellerProfiles/{uid} {
+      function validProfile() {
+        return incoming().keys().hasAll(['uid','displayName','city','bio','published','createdAt','updatedAt']) &&
+          incoming().keys().hasOnly(['uid','displayName','city','bio','published','createdAt','updatedAt']) &&
+          incoming().uid == uid && isValidId(uid) &&
+          incoming().displayName is string && incoming().displayName.size() >= 2 && incoming().displayName.size() <= 60 &&
+          incoming().city is string && incoming().city.size() >= 2 && incoming().city.size() <= 80 &&
+          incoming().bio is string && incoming().bio.size() <= 500 && incoming().published is bool;
+      }
+      allow get: if (isSignedIn() && request.auth.uid == uid) || isAdmin() || existing().published == true;
+      allow list: if false;
+      allow create: if verifiedUser() && request.auth.uid == uid && validProfile() && hasCreateTimestamps(incoming());
+      allow update: if verifiedUser() && request.auth.uid == uid && validProfile() && hasUpdateTimestamps(incoming(), existing());
+      allow update: if isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['published','updatedAt']) &&
+        incoming().published == false && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // Private, intentionally minimal projection of customer requests.
+    match /accountActivity/{uid}/entries/{entryId} {
+      function validActivity() {
+        return isValidId(uid) && isValidId(entryId) &&
+          incoming().keys().hasAll(['kind','reference','title','status','updatedAt']) &&
+          incoming().keys().hasOnly(['kind','reference','title','status','productId','updatedAt']) &&
+          incoming().kind in ['BUY','SELL','WTB'] && incoming().reference == entryId &&
+          incoming().title is string && incoming().title.size() <= 140 &&
+          incoming().status in ['ENQUIRY RECEIVED','CONTACTED','RESERVED','CLOSED','UNDER REVIEW','INSPECTION SCHEDULED','NEGOTIATING','ACCEPTED','CONVERTED','REJECTED','SOURCING','QUOTED','CANCELLED'] &&
+          (!('productId' in incoming()) || isValidId(incoming().productId)) && incoming().updatedAt == request.time;
+      }
+      function matchesIntake(collectionName) {
+        let source = getAfter(/databases/$(database)/documents/$(collectionName)/$(entryId)).data;
+        return source.ownerUid == uid && source.refId == entryId && source.createdAt == request.time &&
+          (incoming().kind == 'BUY' ? (incoming().title == source.productName && incoming().productId == source.productId) :
+          (incoming().title == (incoming().kind == 'WTB' ? source.productName : source.exactModel) && !('productId' in incoming())));
+      }
+      allow get, list: if (isSignedIn() && request.auth.uid == uid) || isAdmin();
+      allow create: if verifiedUser() && request.auth.uid == uid && validActivity() &&
+        incoming().status == 'ENQUIRY RECEIVED' &&
+        (incoming().kind == 'BUY' ? matchesIntake('productEnquiries') : (incoming().kind == 'WTB' ? matchesIntake('wtbEnquiries') : matchesIntake('wtsEnquiries')));
+      allow create, update: if isAdmin() && validActivity();
+      allow delete: if isSuperAdmin();
+    }
+
+    // Listing-scoped, two-party chat. No broad admin or public message access.
+    match /marketplaceConversations/{threadId} {
+      function participant(data) {
+        return isSignedIn() && request.auth.uid in data.participantUids;
+      }
+      function validNewThread() {
+        let item = get(/databases/$(database)/documents/products/$(incoming().productId)).data;
+        let seller = get(/databases/$(database)/documents/sellerProfiles/$(incoming().sellerUid)).data;
+        return incoming().keys().hasAll(['productId','productName','buyerUid','sellerUid','participantUids','createdAt','lastMessageAt','lastMessageId','lastSenderUid','closedBy']) &&
+          incoming().keys().hasOnly(['productId','productName','buyerUid','sellerUid','participantUids','createdAt','lastMessageAt','lastMessageId','lastSenderUid','closedBy']) &&
+          isValidId(incoming().productId) && isValidId(incoming().buyerUid) && isValidId(incoming().sellerUid) &&
+          incoming().buyerUid == request.auth.uid && incoming().buyerUid != incoming().sellerUid &&
+          threadId == incoming().productId + '~' + incoming().buyerUid + '~' + incoming().sellerUid &&
+          incoming().participantUids == [incoming().buyerUid,incoming().sellerUid] &&
+          item.sellerUid == incoming().sellerUid && item.name == incoming().productName &&
+          item.status in ['AVAILABLE','ENQUIRY RECEIVED','RESERVED'] && item.get('quantity',1) > 0 &&
+          seller.published == true && incoming().createdAt == request.time && incoming().lastMessageAt == request.time &&
+          incoming().lastMessageId == '' && incoming().lastSenderUid == '' && incoming().closedBy == '';
+      }
+      function validNewMessageHeader() {
+        let messageId = incoming().lastMessageId;
+        let message = getAfter(/databases/$(database)/documents/marketplaceConversations/$(threadId)/messages/$(messageId)).data;
+        return incoming().diff(existing()).affectedKeys().hasOnly(['lastMessageAt','lastMessageId','lastSenderUid']) &&
+          isValidId(messageId) && !exists(/databases/$(database)/documents/marketplaceConversations/$(threadId)/messages/$(messageId)) &&
+          incoming().lastMessageAt == request.time && incoming().lastSenderUid == request.auth.uid &&
+          message.senderUid == request.auth.uid && message.createdAt == request.time;
+      }
+      allow get, list: if participant(existing());
+      allow create: if verifiedUser() && validNewThread();
+      allow update: if verifiedUser() && participant(existing()) && existing().closedBy == '' &&
+        ((incoming().diff(existing()).affectedKeys().hasOnly(['closedBy']) && incoming().closedBy == request.auth.uid) ||
+         validNewMessageHeader());
+      allow delete: if false;
+      match /messages/{messageId} {
+        function parentPath() {
+          return /databases/$(database)/documents/marketplaceConversations/$(threadId);
+        }
+        allow get, list: if participant(get(parentPath()).data);
+        allow create: if verifiedUser() && participant(get(parentPath()).data) && get(parentPath()).data.closedBy == '' &&
+          isValidId(messageId) && incoming().keys().hasAll(['senderUid','text','createdAt']) &&
+          incoming().keys().hasOnly(['senderUid','text','createdAt']) && incoming().senderUid == request.auth.uid &&
+          incoming().text is string && incoming().text.size() >= 1 && incoming().text.size() <= 2000 &&
+          incoming().createdAt == request.time && getAfter(parentPath()).data.lastMessageId == messageId &&
+          getAfter(parentPath()).data.lastMessageAt == request.time && getAfter(parentPath()).data.lastSenderUid == request.auth.uid;
+        allow update, delete: if false;
+      }
+    }
+  }
+}

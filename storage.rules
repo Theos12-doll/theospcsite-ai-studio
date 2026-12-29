@@ -1,0 +1,53 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() &&
+        request.auth.token.email_verified == true &&
+        request.auth.token.email.lower() in [
+          'mrxsujithop@gmail.com',
+          'gunamad2004@gmail.com'
+        ];
+    }
+
+    function isValidImageUpload() {
+      return request.resource != null &&
+        request.resource.size > 0 &&
+        request.resource.size <= 5 * 1024 * 1024 &&
+        request.resource.contentType.matches('image/(jpeg|png|webp)');
+    }
+
+    // Public catalog and certificate supporting photos (admin upload only)
+    match /products/{fileName} {
+      allow read: if true;
+      allow write: if isAdmin() && isValidImageUpload();
+      allow delete: if isAdmin();
+    }
+
+    match /certificates/{fileName} {
+      allow read: if true;
+      allow write: if isAdmin() && isValidImageUpload();
+      allow delete: if isAdmin();
+    }
+
+    // Customer enquiry photos: allow bounded image create, admin-only read/delete
+    match /enquiries/{folder}/{fileName} {
+      allow read, delete: if isAdmin();
+      allow create: if folder in ['wtb', 'wts', 'services'] && isValidImageUpload();
+    }
+
+    // Warranty claim & after-service evidence: admin only
+    match /private/{allPaths=**} {
+      allow read, write: if isAdmin();
+    }
+
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

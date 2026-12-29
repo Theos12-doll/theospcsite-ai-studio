@@ -1,0 +1,8 @@
+{
+  "name": "Remix THEOS PC Enterprises",
+  "description": "Chennai-based PC hardware marketplace, refurbished components, PC and console repair services, and TSPC hardware inspection platform.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
