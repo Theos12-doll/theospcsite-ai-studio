@@ -1,6 +1,7 @@
+import { GoogleBusinessReviews } from '../components/GoogleBusinessReviews';
 import { useEffect, useState } from 'react';
 import { ArrowRight, MessageCircle, ShieldCheck, Wrench, Users, Search } from 'lucide-react';
-import { BUSINESS_INFO } from '../data/defaults';
+import { BUSINESS_INFO, BUSINESS_MILESTONES } from '../data/defaults';
 import { useSite } from '../context/SiteContext';
 import { fetchPublicProducts } from '../services/db';
 import type { Product } from '../types/models';
@@ -101,16 +102,16 @@ export function HomePage({ onNavigate }: HomePageProps) {
               <p className="text-slate-400 mt-1">Active WhatsApp community</p>
             </div>
             <div>
-              <p className="font-mono text-lg font-semibold text-white">15 Categories</p>
-              <p className="text-slate-400 mt-1">GPUs, CPUs, consoles &amp; parts</p>
+              <p className="font-mono text-lg font-semibold text-white tabular-nums">{BUSINESS_MILESTONES.totalSales}</p>
+              <p className="text-slate-400 mt-1">Completed hardware sales</p>
+            </div>
+            <div>
+              <p className="font-mono text-lg font-semibold text-white tabular-nums">{BUSINESS_MILESTONES.servicesCompleted}</p>
+              <p className="text-slate-400 mt-1">PC &amp; console services completed</p>
             </div>
             <div>
               <p className="font-mono text-lg font-semibold text-white">Weekend-First</p>
-              <p className="text-slate-400 mt-1">On-site &amp; off-site Chennai service</p>
-            </div>
-            <div>
-              <p className="font-mono text-lg font-semibold text-white">Dealer Network</p>
-              <p className="text-slate-400 mt-1">Verified sourcing across India</p>
+              <p className="text-slate-400 mt-1">India dealer network &amp; Chennai service</p>
             </div>
           </div>
         </div>
@@ -287,6 +288,8 @@ export function HomePage({ onNavigate }: HomePageProps) {
           </div>
         </div>
       </section>
+
+      <GoogleBusinessReviews />
 
       {/* Community Updates if present */}
       {events.length > 0 && (

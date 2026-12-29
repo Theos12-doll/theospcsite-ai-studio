@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Menu, X, MessageCircle, ExternalLink, UserRound, Gamepad2, ArrowRight } from 'lucide-react';
+import { GOOGLE_BUSINESS_LINK } from '../types/googleReviews';
+import { NoticeBell } from './MarketplaceTrust';
 import { BUSINESS_INFO, FEATURED_TOURNAMENT } from '../data/defaults';
 import { useAuth } from '../context/AuthContext';
 import { useSite } from '../context/SiteContext';
@@ -170,6 +172,7 @@ export function Layout({ route, onNavigate, children }: LayoutProps) {
                 Admin
               </button>
             )}
+            {user?.emailVerified && <NoticeBell key={user.uid} uid={user.uid} onNavigate={navigate} />}
             {user && (
               <button
                 onClick={() => navigate('/messages')}
@@ -285,6 +288,7 @@ export function Layout({ route, onNavigate, children }: LayoutProps) {
                   </li>
                   <li>{settings.location}</li>
                   <li><button onClick={() => navigate('/contact')} className="text-brand-400 hover:text-brand-300 cursor-pointer">Contact & Enquiry Hub</button></li>
+                  <li><a href={GOOGLE_BUSINESS_LINK} target="_blank" rel="noopener noreferrer" className="text-brand-400 hover:text-brand-300">Google Business reviews ↗</a></li>
                 </ul>
                 {(waCommunity || redditCommunity) && (
                   <div className="mt-4 flex flex-wrap gap-2">

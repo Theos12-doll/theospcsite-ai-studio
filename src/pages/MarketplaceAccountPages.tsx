@@ -1,3 +1,4 @@
+import { AccountTrustPanels, SellerReviewsPanel, SellerVerificationBadge, ReportButton } from '../components/MarketplaceTrust';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowLeft, ArrowUpRight, LogIn, MapPin, MessageCircle, Package, Send, ShieldCheck, Store, UserRound } from 'lucide-react';
 import type { User } from 'firebase/auth';
@@ -100,6 +101,7 @@ function AccountContent({ user, onNavigate }: Nav & { user: User }) {
         {!activityReady ? <p className="text-sm text-slate-500">Loading activity…</p> : activity.length === 0 ? <p className="text-sm text-slate-500 py-8 text-center">No enquiries or submissions yet.</p> : <div className="divide-y divide-slate-100">{activity.map(a => <article key={a.id} className="py-4 flex flex-wrap items-start justify-between gap-3"><div className="min-w-0"><p className="text-xs tracking-wide text-slate-500">{a.kind === 'BUY' ? 'BUYING' : a.kind === 'WTB' ? 'SOURCING REQUEST' : 'SELLING'} · {a.reference}</p><p className="font-semibold break-words">{a.title}</p><p className="text-xs text-slate-500 mt-1">{formatIST(a.updatedAt)}</p></div><span className="text-xs font-semibold text-brand-700 bg-brand-50 rounded-full px-3 py-1.5">{a.status === 'CONVERTED' ? 'DRAFT CREATED / REVIEWED' : a.status}</span>{a.kind === 'BUY' && a.productId && <button className="text-brand-700 text-sm font-semibold cursor-pointer" onClick={() => onNavigate('/product/' + a.productId)}>View item</button>}</article>)}</div>}
       </section>
     </div>
+    <AccountTrustPanels profile={profile} uid={user.uid} />
     <section><div className="flex flex-wrap justify-between items-center gap-2 mb-4"><h2 className="text-xl font-bold">My active listings</h2><button className={secondary} onClick={() => onNavigate('/sell')}>Submit hardware</button></div><ErrorNote message={listingError}/><ProductGrid products={listings} onNavigate={onNavigate}/><p className="text-xs text-slate-500 mt-3">Only listings published by THEOS PC and linked to your seller profile are shown here.</p></section>
   </div>;
 }
@@ -116,9 +118,11 @@ export function SellerProfilePage({ uid, onNavigate }: Nav & { uid: string }) {
     <button className="text-slate-600 hover:text-slate-900 text-sm flex items-center gap-2 cursor-pointer" onClick={() => onNavigate('/buy')}><ArrowLeft size={16}/>Marketplace</button>
     {loading ? <p className="text-slate-500">Loading seller…</p> : !profile ? <div className={panel}><h1 className={heading}>Seller profile unavailable</h1><p className="text-sm text-slate-600 mt-2">This profile may be private or no longer available.</p></div> : <>
     <div className="rounded-2xl bg-[#18151F] text-white p-6 sm:p-9">
-      <div className="flex flex-wrap gap-5 items-center"><div className="w-20 h-20 rounded-2xl bg-brand-700 flex items-center justify-center text-3xl font-bold uppercase shrink-0">{profile.displayName.slice(0,2)}</div><div><h1 className="font-display font-bold text-3xl break-words">{profile.displayName}</h1><p className="text-sm text-slate-300 mt-2 flex items-center gap-2"><MapPin size={15}/>{profile.city}</p><p className="text-xs text-slate-400 mt-2">Marketplace seller · Self-described profile</p></div></div>
+      <div className="flex flex-wrap gap-5 items-center"><div className="w-20 h-20 rounded-2xl bg-brand-700 flex items-center justify-center text-3xl font-bold uppercase shrink-0">{profile.displayName.slice(0,2)}</div><div><h1 className="font-display font-bold text-3xl break-words">{profile.displayName}</h1><div className="mt-2"><SellerVerificationBadge profile={profile} /></div><p className="text-sm text-slate-300 mt-2 flex items-center gap-2"><MapPin size={15}/>{profile.city}</p><p className="text-xs text-slate-400 mt-2">Marketplace seller · Self-described profile</p></div></div>
       {profile.bio && <p className="mt-6 text-sm max-w-2xl whitespace-pre-wrap break-words text-slate-200">{profile.bio}</p>}
     </div>
+    <ReportButton kind="SELLER" target={uid} />
+    <SellerReviewsPanel uid={uid} />
     <div className="flex gap-2 items-start text-sm bg-white border border-slate-200 p-4 rounded-xl"><ShieldCheck size={19} className="text-brand-600 shrink-0"/><p>Seller profiles are not a warranty or verification of the hardware. Review each listing and its inspection status. Open an active listing to start a conversation.</p></div>
     <h2 className="text-xl font-bold">Available listings</h2><ErrorNote message={listingError}/><ProductGrid products={products} onNavigate={onNavigate}/>
     </>}
@@ -189,7 +193,7 @@ function ChatThread({ thread, user, onNavigate }: Nav & { thread: MarketplaceCon
       {!loading && !combined.length && <p className="text-center text-sm text-slate-500 mt-10">Start by asking about the product or availability.</p>}
       {combined.map(m => <div key={m.id} className={'max-w-[90%] sm:max-w-[80%] flex flex-col ' + (m.senderUid === user.uid ? 'self-end items-end' : 'self-start items-start')}><p className={'px-4 py-3 text-sm rounded-xl whitespace-pre-wrap break-words [overflow-wrap:anywhere] ' + (m.senderUid === user.uid ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-900')}>{m.text}</p><span className="text-[11px] text-slate-500 mt-1">{m.createdAt ? formatIST(m.createdAt) : 'Sending…'}</span></div>)}
     </div>
-    <div className="p-4 border-t border-slate-200 space-y-2"><ErrorNote message={error}/>
+    <div className="p-4 border-t border-slate-200 space-y-2"><ReportButton kind="CONVERSATION" target={thread.id} /><ErrorNote message={error}/>
       {thread.closedBy ? <p className="text-sm text-slate-600">Chat closed. <button className="font-semibold text-brand-700 cursor-pointer" onClick={() => onNavigate('/contact')}>Contact THEOS PC for support.</button></p> : <form onSubmit={send} className="flex gap-2 items-end"><label className="flex-1"><span className="sr-only">Message</span><textarea rows={2} maxLength={2000} className={field + ' resize-y'} value={text} placeholder="Write a message…" onChange={e => setText(e.target.value)}/></label><button className={primary} disabled={busy || !text.trim()}><Send size={16}/><span>Send</span></button></form>}
     </div>
   </section>;

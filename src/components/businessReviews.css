@@ -1,0 +1,20 @@
+.theos-review-window { overflow-x: auto; }
+.theos-review-track { display: flex; width: max-content; max-width: none; }
+.theos-review-group { display: flex; flex-shrink: 0; align-items: stretch; gap: 1rem; padding-right: 1rem; }
+.theos-review-card { width: min(19rem, 76vw); flex-shrink: 0; }
+.theos-review-moving { overflow: hidden; }
+.theos-review-moving .theos-review-track { animation: theos-review-marquee 32s linear infinite; }
+.theos-review-moving:hover .theos-review-track,
+.theos-review-moving:focus-within .theos-review-track,
+.theos-review-paused .theos-review-track { animation-play-state: paused; }
+@keyframes theos-review-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) {
+  .theos-review-moving { overflow-x: auto; }
+  .theos-review-moving .theos-review-track { animation: none !important; }
+  .theos-review-duplicate, .theos-review-card[aria-hidden="true"], .theos-review-pause { display: none !important; }
+}
+/* Pausing also provides a static, manually scrollable accessible review list. */
+.theos-review-paused { overflow-x: auto; }
+.theos-review-paused .theos-review-track { animation: none; }
+.theos-review-paused .theos-review-duplicate,
+.theos-review-paused .theos-review-card[aria-hidden="true"] { display: none; }

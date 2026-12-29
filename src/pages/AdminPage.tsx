@@ -7,6 +7,7 @@ import {
   Briefcase,
   ShieldCheck,
   Settings,
+  Star,
   Users,
   LogOut,
   Lock,
@@ -45,6 +46,8 @@ import { AdminOperations } from '../components/admin/AdminOperations';
 import { AdminTspc } from '../components/admin/AdminTspc';
 import { AdminSettings } from '../components/admin/AdminSettings';
 import { AdminTeam } from '../components/admin/AdminTeam';
+import { AdminTrust } from '../components/admin/AdminTrust';
+import { AdminBusinessReviews } from '../components/admin/AdminBusinessReviews';
 import { getReadableErrorMessage } from '../firebase/errors';
 
 const ADMIN_TABS = [
@@ -53,6 +56,8 @@ const ADMIN_TABS = [
   { id: 'inventory', label: 'Listings & Inventory', icon: Package, superOnly: false },
   { id: 'services', label: 'Services & Catalogue', icon: Wrench, superOnly: false },
   { id: 'tspc', label: 'TSPC Certificates', icon: ShieldCheck, superOnly: false },
+  { id: 'trust', label: 'Verification, Reviews & Reports', icon: ShieldCheck, superOnly: false },
+  { id: 'google-reviews', label: 'Google Customer Reviews', icon: Star, superOnly: false },
   { id: 'deals', label: 'Marketplace Deals', icon: Briefcase, superOnly: true },
   { id: 'operations', label: 'Dealers, Finance & Warranty', icon: Briefcase, superOnly: true },
   { id: 'team', label: 'Team & Roles', icon: Users, superOnly: true },
@@ -307,6 +312,8 @@ export function AdminPage() {
             <AdminServices requests={services} isSuperAdmin={isSuperAdmin} onRefresh={loadAll} />
           )}
           {tab === 'tspc' && <AdminTspc certs={certs} onRefresh={loadAll} />}
+          {tab === 'trust' && <AdminTrust />}
+          {tab === 'google-reviews' && <AdminBusinessReviews />}
           {isSuperAdmin && tab === 'deals' && <AdminDeals deals={deals} onRefresh={loadAll} />}
           {isSuperAdmin && tab === 'operations' && (
             <AdminOperations

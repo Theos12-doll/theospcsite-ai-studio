@@ -1,3 +1,4 @@
+import { addAdminNotice } from './marketplaceNotices';
 import {
   addDoc,
   collection,
@@ -583,6 +584,7 @@ export async function convertWtsToDraft(enquiryId: string, product: ProductInput
     });
     tx.update(source, { status: 'CONVERTED', convertedProductId: id, updatedAt: serverTimestamp() });
     if (submitted.ownerUid) {
+      addAdminNotice(tx, submitted.ownerUid, 'ACTIVITY', enquiryId, 'Your sell submission was reviewed and converted to a draft.');
       tx.set(accountActivityRef(submitted.ownerUid, enquiryId), {
         kind: 'SELL',
         reference: enquiryId,
@@ -612,6 +614,7 @@ export async function publishListingDraft(id: string, product: ProductInput): Pr
     if (!source.exists() || existing.exists()) {
       throw new Error('Draft no longer exists or is already published.');
     }
+    const original = id.startsWith('PRD-') ? await tx.get(doc(db, 'wtsEnquiries', id.slice(4))) : null;
     tx.set(target, {
       ...productPayload({
         ...product,
@@ -622,6 +625,18 @@ export async function publishListingDraft(id: string, product: ProductInput): Pr
       createdAt: serverTimestamp(),
     });
     tx.delete(draft);
+    if (original?.exists() && original.data().convertedProductId === id && original.data().ownerUid) {
+      const submitted = original.data();
+      addAdminNotice(tx, submitted.ownerUid, 'ACTIVITY', original.id, 'Your reviewed listing was published.');
+      tx.set(accountActivityRef(submitted.ownerUid, original.id), {
+        kind: 'SELL',
+        reference: original.id,
+        title: submitted.exactModel,
+        status: 'PUBLISHED',
+        productId: id,
+        updatedAt: serverTimestamp(),
+      });
+    }
   });
   await logAdminAction('PUBLISH', 'products', id, 'Reviewed and published listing ' + product.name);
 }
@@ -692,6 +707,9 @@ export async function updateAdminDoc(
         const isSell = colName === 'wtsEnquiries';
         tx.update(target, { ...updates, updatedAt: serverTimestamp() });
         if (current.ownerUid) {
+          if (updates.status !== current.status) {
+            addAdminNotice(tx, current.ownerUid, 'ACTIVITY', docId, 'Request updated: ' + String(updates.status));
+          }
           const linkedProductId = isSell ? current.convertedProductId : current.productId;
           tx.set(accountActivityRef(current.ownerUid, docId), {
             kind: isSell ? 'SELL' : colName === 'wtbEnquiries' ? 'WTB' : 'BUY',

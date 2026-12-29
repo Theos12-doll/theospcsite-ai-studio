@@ -1,3 +1,4 @@
+import { SellerVerificationBadge, ReportButton } from '../components/MarketplaceTrust';
 import { useEffect, useState, type FormEvent } from 'react';
 import { ArrowLeft, CheckCircle2, MessageCircle, ShieldCheck, Eye, CalendarDays, Share2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -251,10 +252,11 @@ export function ProductDetailPage({ productId, onNavigate }: ProductDetailPagePr
 
         {/* Right Purchase / Enquiry Module */}
         <div className="lg:col-span-5 lg:sticky lg:top-24 space-y-4">
+          <ReportButton kind="LISTING" target={product.id} />
           {seller && <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
             <div className="flex items-center gap-3">
               <div className="w-11 h-11 bg-brand-50 text-brand-700 rounded-xl flex items-center justify-center font-bold uppercase shrink-0">{seller.displayName.slice(0, 2)}</div>
-              <div className="min-w-0"><p className="text-xs text-slate-500">Listed by</p><button className="font-bold text-brand-700 text-left break-words cursor-pointer" onClick={() => onNavigate('/seller/' + seller.uid)}>{seller.displayName}</button><p className="text-xs text-slate-500">{seller.city}</p></div>
+              <div className="min-w-0"><p className="text-xs text-slate-500">Listed by</p><button className="font-bold text-brand-700 text-left break-words cursor-pointer" onClick={() => onNavigate('/seller/' + seller.uid)}>{seller.displayName}</button><p className="text-xs text-slate-500">{seller.city}</p><SellerVerificationBadge profile={seller} /></div>
             </div>
             {activeListing && (user?.uid === seller.uid ? <button className="w-full px-4 py-2.5 border border-brand-300 text-brand-700 rounded-lg text-sm font-semibold cursor-pointer" onClick={() => onNavigate('/messages')}>Your listing · View messages</button> : <button disabled={!authReady || openingChat} onClick={startChat} className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white rounded-lg text-sm font-semibold cursor-pointer"><MessageCircle size={16}/>{openingChat ? 'Opening chat…' : user ? 'Message seller' : 'Sign in to message seller'}</button>)}
             <p className="text-xs text-slate-500">Seller-provided profile. For managed transactions or THEOS PC assurance, use the enquiry below.</p>

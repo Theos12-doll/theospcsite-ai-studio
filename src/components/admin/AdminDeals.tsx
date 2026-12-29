@@ -1,3 +1,4 @@
+import { grantReview } from '../../services/marketplaceTrust';
 import { useState, type FormEvent } from 'react';
 import { createAdminDoc, updateAdminDoc } from '../../services/db';
 import { useToast } from '../Toast';
@@ -20,6 +21,7 @@ function DealRecord({ deal, onRefresh }: { deal: MarketplaceDeal; onRefresh: () 
   const [inspection, setInspection] = useState(deal.inspectionPassed);
   const [notes, setNotes] = useState(deal.resolutionNotes);
   const [saving, setSaving] = useState(false);
+  const [inviting, setInviting] = useState(false);
   const choices = [deal.status, ...(NEXT_DEAL_STATUS[deal.status] || [])];
   const save = async (e: FormEvent) => {
     e.preventDefault();
@@ -66,6 +68,30 @@ function DealRecord({ deal, onRefresh }: { deal: MarketplaceDeal; onRefresh: () 
         {deal.mode === 'ASSURANCE' && <label><input type="checkbox" className="accent-brand-600 mr-2" checked={inspection} onChange={e => setInspection(e.target.checked)} />Inspection passed / documented</label>}
       </div>
       <label className="block text-xs font-medium text-slate-600">Private notes / dispute history / confirmation reference<textarea rows={3} maxLength={2000} className={field} value={notes} onChange={e => setNotes(e.target.value)} placeholder="Document acceptance, delivery confirmation, dispute reason, evidence reviewed, and agreed outcome. No card or bank credentials." /></label>
+      {deal.status === 'COMPLETED' && (
+        <div className="bg-brand-50 rounded-lg p-3 space-y-2">
+          <p className="text-xs text-slate-700">If this is a real completed sale linked to a signed-in buyer&apos;s product enquiry, invite the buyer to review the listing seller. Only one invitation per exact enquiry.</p>
+          <button
+            type="button"
+            className="text-xs font-semibold text-brand-700 cursor-pointer disabled:opacity-50"
+            disabled={inviting}
+            onClick={async () => {
+              if (!window.confirm('Confirm this is the actual completed transaction for the exact product enquiry and the linked seller. Invite the buyer to review?')) return;
+              setInviting(true);
+              try {
+                await grantReview(deal.id);
+                showToast('Buyer review invitation created.', 'success');
+              } catch (e) {
+                showToast(getReadableErrorMessage(e), 'error');
+              } finally {
+                setInviting(false);
+              }
+            }}
+          >
+            {inviting ? 'Creating invitation…' : 'Invite buyer to review'}
+          </button>
+        </div>
+      )}
       <button type="submit" disabled={saving} className="bg-brand-600 text-white px-4 py-2 rounded-lg text-xs font-semibold disabled:opacity-50 cursor-pointer">{saving ? 'Saving…' : 'Save tracking update'}</button>
     </form>
   );

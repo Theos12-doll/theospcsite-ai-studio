@@ -6,6 +6,7 @@ import {
 import { auth, db } from '../firebase/config';
 import type { AccountActivity, MarketplaceConversation, MarketplaceMessage, Product, SellerProfile } from '../types/models';
 import { cleanChatText, conversationId, publicProfileInput, validMarketplaceId } from '../utils/accountChat';
+import { noticeRef, noticePayload } from './marketplaceNotices';
 import { isActiveListing } from './db';
 
 function signedInUid() {
@@ -77,10 +78,17 @@ export async function loadOlderMessages(id: string, cursor: QueryDocumentSnapsho
 export async function sendMarketplaceMessage(id: string, text: string) {
   const senderUid = signedInUid(), clean = cleanChatText(text);
   const thread = doc(db, 'marketplaceConversations', id);
+  const current = await getDoc(thread);
+  const data = current.data();
+  if (!data || !data.participantUids?.includes(senderUid) || data.closedBy) {
+    throw Error('This conversation is unavailable or closed.');
+  }
+  const recipient = data.buyerUid === senderUid ? data.sellerUid : data.buyerUid;
   const message = doc(collection(thread, 'messages'));
   const batch = writeBatch(db);
   batch.set(message, { senderUid, text: clean, createdAt: serverTimestamp() });
   batch.update(thread, { lastMessageAt: serverTimestamp(), lastMessageId: message.id, lastSenderUid: senderUid });
+  batch.set(noticeRef(recipient, message.id), noticePayload('MESSAGE', id, data.productName));
   await batch.commit();
 }
 export async function closeMarketplaceConversation(id: string) {

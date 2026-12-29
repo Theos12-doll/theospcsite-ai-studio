@@ -1,3 +1,4 @@
+import { NotificationsPage } from './components/MarketplaceTrust';
 import { useEffect, useState } from 'react';
 import { AuthProvider } from './context/AuthContext';
 import { SiteProvider } from './context/SiteContext';
@@ -37,6 +38,7 @@ function RouterApp() {
   const renderPage = () => {
     if (route === '/' || route === '') return <HomePage onNavigate={navigate} />;
     if (route === '/marketplace-guide') return <MarketplaceGuidePage onNavigate={navigate} />;
+    if (route === '/notifications') return <NotificationsPage onNavigate={navigate} />;
     if (route === '/account') return <AccountPage onNavigate={navigate} />;
     if (route === '/messages' || route.startsWith('/messages/')) {
       return <MessagesPage threadId={route.startsWith('/messages/') ? route.slice(10) : undefined} onNavigate={navigate} />;

@@ -699,5 +699,221 @@ service cloud.firestore {
         allow update, delete: if false;
       }
     }
+
+    function publishedSeller(uid) {
+      return get(/databases/$(database)/documents/sellerProfiles/$(uid)).data.published == true;
+    }
+    function ownerOf(uid) { return verifiedUser() && request.auth.uid == uid; }
+    function nonempty(value, min, max) { return value is string && value.size() >= min && value.size() <= max; }
+    function ownNotice(uid) { return isSignedIn() && request.auth.uid == uid; }
+
+    match /sellerVerifications/{uid} {
+      function requestMatchesProfile() {
+        let p = get(/databases/$(database)/documents/sellerProfiles/$(uid)).data;
+        return p.published == true && incoming().displayName == p.displayName && incoming().city == p.city;
+      }
+      function validRequest() {
+        return incoming().keys().hasOnly(['uid','displayName','city','email','note','status','response','createdAt','updatedAt']) &&
+          incoming().keys().hasAll(['uid','displayName','city','email','note','status','response','createdAt','updatedAt']) &&
+          isValidId(uid) && incoming().uid == uid && incoming().email == request.auth.token.email &&
+          nonempty(incoming().displayName,2,60) && nonempty(incoming().city,2,80) &&
+          nonempty(incoming().email,3,120) && nonempty(incoming().note,0,500) &&
+          incoming().status == 'PENDING' && incoming().response == '' && hasCreateTimestamps(incoming()) && requestMatchesProfile();
+      }
+      function validDecision() {
+        let badge = getAfter(/databases/$(database)/documents/sellerTrust/$(uid)).data;
+        return incoming().diff(existing()).affectedKeys().hasOnly(['status','response','updatedAt']) &&
+          nonempty(incoming().response,5,500) && incoming().updatedAt == request.time &&
+          ((existing().status == 'PENDING' && incoming().status in ['VERIFIED','DECLINED']) ||
+           (existing().status == 'VERIFIED' && incoming().status == 'REVOKED')) &&
+          (incoming().status != 'VERIFIED' || requestMatchesProfile()) &&
+          badge.uid == uid && badge.verified == (incoming().status == 'VERIFIED') &&
+          badge.displayName == existing().displayName && badge.city == existing().city && badge.updatedAt == request.time;
+      }
+      allow get: if ownerOf(uid) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if ownerOf(uid) && validRequest();
+      allow update: if ownerOf(uid) && validRequest() && existing().status != 'PENDING' &&
+        (existing().status != 'VERIFIED' || existing().displayName != incoming().displayName || existing().city != incoming().city);
+      allow update: if isAdmin() && validDecision();
+      allow delete: if false;
+    }
+    match /sellerTrust/{uid} {
+      function badgeValid() {
+        let v = getAfter(/databases/$(database)/documents/sellerVerifications/$(uid)).data;
+        return incoming().keys().hasOnly(['uid','displayName','city','verified','updatedAt']) &&
+          incoming().keys().hasAll(['uid','displayName','city','verified','updatedAt']) &&
+          incoming().uid == uid && v.uid == uid && incoming().displayName == v.displayName && incoming().city == v.city &&
+          incoming().verified is bool && incoming().verified == (v.status == 'VERIFIED') &&
+          v.updatedAt == request.time && incoming().updatedAt == request.time;
+      }
+      allow get: if ownerOf(uid) || isAdmin() || (publishedSeller(uid) && existing().verified == true &&
+        existing().displayName == get(/databases/$(database)/documents/sellerProfiles/$(uid)).data.displayName &&
+        existing().city == get(/databases/$(database)/documents/sellerProfiles/$(uid)).data.city);
+      allow list: if false;
+      allow create, update: if isAdmin() && badgeValid();
+      allow delete: if false;
+    }
+
+    // One invitation per account-linked product enquiry and completed private deal.
+    match /reviewEntitlements/{enquiryId} {
+      function qualifies() {
+        let deal = get(/databases/$(database)/documents/marketplaceDeals/$(incoming().dealId)).data;
+        let enq = get(/databases/$(database)/documents/productEnquiries/$(enquiryId)).data;
+        let p = get(/databases/$(database)/documents/products/$(incoming().productId)).data;
+        return incoming().keys().hasOnly(['dealId','buyerUid','sellerUid','productId','productName','publicReviewId','createdAt']) &&
+          incoming().keys().hasAll(['dealId','buyerUid','sellerUid','productId','productName','publicReviewId','createdAt']) &&
+          isValidId(enquiryId) && isValidId(incoming().dealId) && isValidId(incoming().productId) &&
+          isValidId(incoming().buyerUid) && isValidId(incoming().sellerUid) && isValidId(incoming().publicReviewId) &&
+          incoming().buyerUid != incoming().sellerUid && deal.status == 'COMPLETED' && deal.enquiryRef == enquiryId &&
+          enq.ownerUid == incoming().buyerUid && enq.productId == incoming().productId && enq.productName == incoming().productName &&
+          p.sellerUid == incoming().sellerUid && incoming().createdAt == request.time &&
+          getAfter(/databases/$(database)/documents/reviewPublicationKeys/$(incoming().publicReviewId)).data.enquiryId == enquiryId;
+      }
+      allow get, list: if isAdmin() || (verifiedUser() && existing().buyerUid == request.auth.uid);
+      allow create: if isAdmin() && qualifies();
+      allow update, delete: if false;
+    }
+    match /reviewPublicationKeys/{publicId} {
+      function validKey() {
+        let ent = getAfter(/databases/$(database)/documents/reviewEntitlements/$(incoming().enquiryId)).data;
+        return incoming().keys().hasOnly(['enquiryId','sellerUid','createdAt']) &&
+          incoming().keys().hasAll(['enquiryId','sellerUid','createdAt']) &&
+          isValidId(publicId) && isValidId(incoming().enquiryId) &&
+          ent.publicReviewId == publicId && ent.sellerUid == incoming().sellerUid &&
+          ent.createdAt == request.time && incoming().createdAt == request.time;
+      }
+      allow get, list: if isAdmin();
+      allow create: if isAdmin() && validKey();
+      allow update, delete: if false;
+    }
+    match /marketplaceReviewSubmissions/{enquiryId} {
+      function invitation() { return get(/databases/$(database)/documents/reviewEntitlements/$(enquiryId)).data; }
+      function publicPath(ent) { return /databases/$(database)/documents/sellerReviews/$(ent.sellerUid)/items/$(ent.publicReviewId); }
+      function validReview() {
+        let ent = invitation();
+        return incoming().keys().hasOnly(['buyerUid','sellerUid','rating','body','status','response','createdAt','updatedAt']) &&
+          incoming().keys().hasAll(['buyerUid','sellerUid','rating','body','status','response','createdAt','updatedAt']) &&
+          incoming().buyerUid == request.auth.uid && ent.buyerUid == request.auth.uid &&
+          ent.sellerUid == incoming().sellerUid && incoming().sellerUid != request.auth.uid &&
+          incoming().rating is int && incoming().rating >= 1 && incoming().rating <= 5 &&
+          nonempty(incoming().body,10,800) && incoming().status == 'PENDING' && incoming().response == '' &&
+          hasCreateTimestamps(incoming());
+      }
+      function validPublication() {
+        let ent = invitation();
+        let pub = getAfter(publicPath(ent)).data;
+        return pub.body == existing().body && pub.rating == existing().rating && pub.productName == ent.productName && pub.publishedAt == request.time;
+      }
+      function validModeration() {
+        return incoming().diff(existing()).affectedKeys().hasOnly(['status','response','updatedAt']) &&
+          nonempty(incoming().response,5,500) && incoming().updatedAt == request.time &&
+          ((existing().status == 'PENDING' && incoming().status in ['PUBLISHED','DECLINED']) ||
+           (existing().status == 'PUBLISHED' && incoming().status == 'HIDDEN')) &&
+          (incoming().status == 'PUBLISHED'
+            ? validPublication()
+            : !existsAfter(publicPath(invitation())));
+      }
+      allow get, list: if isAdmin() || (verifiedUser() && existing().buyerUid == request.auth.uid);
+      allow create: if verifiedUser() && validReview();
+      allow update: if isAdmin() && validModeration();
+      allow delete: if false;
+    }
+    match /sellerReviews/{sellerUid}/items/{reviewId} {
+      function reviewKey() { return get(/databases/$(database)/documents/reviewPublicationKeys/$(reviewId)).data; }
+      function validProjection() {
+        let key = reviewKey();
+        let ent = get(/databases/$(database)/documents/reviewEntitlements/$(key.enquiryId)).data;
+        let review = getAfter(/databases/$(database)/documents/marketplaceReviewSubmissions/$(key.enquiryId)).data;
+        return key.sellerUid == sellerUid && ent.sellerUid == sellerUid && ent.publicReviewId == reviewId &&
+          review.status == 'PUBLISHED' && review.updatedAt == request.time &&
+          review.rating == incoming().rating && review.body == incoming().body && ent.productName == incoming().productName;
+      }
+      function validRemoval() {
+        let key = reviewKey();
+        let review = getAfter(/databases/$(database)/documents/marketplaceReviewSubmissions/$(key.enquiryId)).data;
+        return key.sellerUid == sellerUid && review.status == 'HIDDEN' && review.updatedAt == request.time;
+      }
+      allow get, list: if isAdmin() || publishedSeller(sellerUid);
+      // Public projection excludes buyer ID, deal reference, and private moderation response.
+      allow create: if isAdmin() && isValidId(sellerUid) && isValidId(reviewId) &&
+        incoming().keys().hasAll(['rating','body','productName','publishedAt']) &&
+        incoming().keys().hasOnly(['rating','body','productName','publishedAt']) &&
+        incoming().rating is int && incoming().rating >= 1 && incoming().rating <= 5 &&
+        nonempty(incoming().body,10,800) && nonempty(incoming().productName,1,140) &&
+        incoming().publishedAt == request.time && validProjection();
+      allow update: if false;
+      allow delete: if isAdmin() && validRemoval();
+    }
+
+    // One report per reporter/target; private to reporter and authorized operator.
+    match /marketplaceReports/{reportId} {
+      function validTarget() {
+        let target = incoming().target;
+        return (incoming().kind == 'LISTING' && isValidId(target) && exists(/databases/$(database)/documents/products/$(target))) ||
+          (incoming().kind == 'SELLER' && isValidId(target) && target != request.auth.uid && publishedSeller(target)) ||
+          (incoming().kind == 'CONVERSATION' && nonempty(target,5,386) && target.matches('^[a-zA-Z0-9_~-]+$') &&
+           request.auth.uid in get(/databases/$(database)/documents/marketplaceConversations/$(target)).data.participantUids);
+      }
+      allow get, list: if isAdmin() || (verifiedUser() && existing().reporterUid == request.auth.uid);
+      allow create: if verifiedUser() && incoming().keys().hasOnly(['reporterUid','kind','target','reason','details','status','response','createdAt','updatedAt']) &&
+        incoming().keys().hasAll(['reporterUid','kind','target','reason','details','status','response','createdAt','updatedAt']) &&
+        incoming().reporterUid == request.auth.uid &&
+        reportId == request.auth.uid + '~' + incoming().kind + '~' + incoming().target &&
+        incoming().reason in ['Misleading information','Suspected scam','Harassment or abuse','Prohibited or stolen item','Other'] &&
+        nonempty(incoming().details,10,1000) && incoming().status == 'OPEN' && incoming().response == '' &&
+        hasCreateTimestamps(incoming()) && validTarget();
+      allow update: if isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['status','response','updatedAt']) &&
+        existing().status in ['OPEN','UNDER_REVIEW'] && incoming().status in ['UNDER_REVIEW','RESOLVED','DISMISSED'] &&
+        incoming().status != existing().status && nonempty(incoming().response,5,500) && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // Private notification inbox. A sender can create only the recipient's
+    // notice for the exact newly committed message, not arbitrary content.
+    match /marketplaceNotices/{uid}/items/{noticeId} {
+      function validNotice() {
+        return isValidId(uid) && isValidId(noticeId) &&
+          incoming().keys().hasAll(['kind','reference','title','read','createdAt']) &&
+          incoming().keys().hasOnly(['kind','reference','title','read','createdAt']) &&
+          nonempty(incoming().reference,1,600) && nonempty(incoming().title,1,180) &&
+          incoming().read == false && incoming().createdAt == request.time;
+      }
+      function messageNotice() {
+        let thread = getAfter(/databases/$(database)/documents/marketplaceConversations/$(incoming().reference)).data;
+        let msg = getAfter(/databases/$(database)/documents/marketplaceConversations/$(incoming().reference)/messages/$(noticeId)).data;
+        return incoming().kind == 'MESSAGE' && incoming().reference.matches('^[a-zA-Z0-9_~-]+$') &&
+          request.auth.uid != uid && request.auth.uid in thread.participantUids && uid in thread.participantUids &&
+          thread.lastMessageId == noticeId && thread.lastSenderUid == request.auth.uid && thread.lastMessageAt == request.time &&
+          msg.senderUid == request.auth.uid && msg.createdAt == request.time && incoming().title == thread.productName &&
+          !exists(/databases/$(database)/documents/marketplaceConversations/$(incoming().reference)/messages/$(noticeId));
+      }
+      allow get, list: if ownNotice(uid);
+      allow create: if verifiedUser() && validNotice() && messageNotice();
+      allow create: if isAdmin() && validNotice() && incoming().kind in ['ACTIVITY','VERIFICATION','REVIEW','REPORT'];
+      allow update: if ownNotice(uid) && incoming().diff(existing()).affectedKeys().hasOnly(['read']) && incoming().read == true;
+      allow delete: if false;
+    }
+
+    // Manually curated Google customer reviews, public only after admin consent confirmation.
+    match /businessReviews/{reviewId} {
+      function validBusinessReview() {
+        return isValidId(reviewId) &&
+          incoming().keys().hasAll(['name','rating','text','sourceUrl','excerpt','permissionConfirmed','published','displayOrder','createdAt','updatedAt']) &&
+          incoming().keys().hasOnly(['name','rating','text','sourceUrl','excerpt','permissionConfirmed','published','displayOrder','createdAt','updatedAt']) &&
+          nonempty(incoming().name,2,80) && incoming().rating is int && incoming().rating >= 1 && incoming().rating <= 5 &&
+          nonempty(incoming().text,2,1000) && nonempty(incoming().sourceUrl,0,600) &&
+          (incoming().sourceUrl == '' ||
+            incoming().sourceUrl.matches('^https://(share[.]google|maps[.]app[.]goo[.]gl|g[.]page)(/.*)?$') ||
+            incoming().sourceUrl.matches('^https://(www[.])?google[.]com/maps([/?].*)?$')) &&
+          incoming().excerpt is bool && incoming().permissionConfirmed is bool && incoming().published is bool &&
+          (!incoming().published || incoming().permissionConfirmed == true) &&
+          incoming().displayOrder is int && incoming().displayOrder >= 0 && incoming().displayOrder <= 999;
+      }
+      allow get, list: if isAdmin() || existing().published == true;
+      allow create: if isAdmin() && validBusinessReview() && hasCreateTimestamps(incoming());
+      allow update: if isAdmin() && validBusinessReview() && hasUpdateTimestamps(incoming(),existing());
+      allow delete: if isAdmin();
+    }
   }
 }

@@ -1,5 +1,5 @@
 import { ExternalLink, MessageCircle, Users } from 'lucide-react';
-import { BUSINESS_INFO, FOUNDER_NOTE } from '../data/defaults';
+import { BUSINESS_INFO, BUSINESS_MILESTONES, FOUNDER_NOTE } from '../data/defaults';
 import { useSite } from '../context/SiteContext';
 import { buildWhatsAppUrl, sanitizeExternalUrl } from '../utils/format';
 import { FeaturedTournament } from '../components/FeaturedTournament';
@@ -23,6 +23,20 @@ export function AboutPage() {
         <p className="text-base text-slate-700 leading-relaxed max-w-3xl">
           What began as a deep interest in computers grew into an independent business focused on sourcing, troubleshooting, repairing, and selling hardware transparently.
         </p>
+        <div className="pt-3 grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-3xl">
+          <div className="bg-white border border-slate-200 rounded-xl p-4">
+            <p className="font-mono text-2xl font-bold text-slate-900 tabular-nums">{BUSINESS_MILESTONES.activeMembers}</p>
+            <p className="text-xs text-slate-600 mt-1">Active community members</p>
+          </div>
+          <div className="bg-white border border-slate-200 rounded-xl p-4">
+            <p className="font-mono text-2xl font-bold text-slate-900 tabular-nums">{BUSINESS_MILESTONES.totalSales}</p>
+            <p className="text-xs text-slate-600 mt-1">Completed hardware sales</p>
+          </div>
+          <div className="bg-white border border-slate-200 rounded-xl p-4">
+            <p className="font-mono text-2xl font-bold text-slate-900 tabular-nums">{BUSINESS_MILESTONES.servicesCompleted}</p>
+            <p className="text-xs text-slate-600 mt-1">PC &amp; console services completed</p>
+          </div>
+        </div>
       </section>
 
       {/* Personal Founder Message */}
@@ -59,7 +73,7 @@ export function AboutPage() {
 
       {/* Independence Disclosure */}
       <section data-scroll-reveal className="bg-slate-100 border border-slate-200 rounded-xl p-5 text-sm text-slate-700 leading-relaxed">
-        <strong>Independence Notice:</strong> Sujith Kumar works separately at Team Everest, an NGO. THEOS PC Enterprises is entirely independent and is not affiliated with, endorsed by, or operated by Team Everest. THEOS PC holds MSME/Udyam registration and is not currently GST registered.
+        <strong>Independence Notice:</strong> Alongside running THEOS PC, Sujith Kumar works at an NGO to contribute back to society while building this venture independently to chase his dream. THEOS PC Enterprises is completely separate and is not affiliated with, endorsed by, or operated by any external employer or NGO. THEOS PC holds MSME/Udyam registration and is not currently GST registered.
       </section>
 
       {/* Community, Reddit & Tournaments */}

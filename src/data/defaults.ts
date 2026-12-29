@@ -20,6 +20,12 @@ export const BUSINESS_INFO = {
 export const FOUNDER_NOTE =
   'Computers have been a part of my life for as long as I can remember. I have always wanted to build something of my own—something that helps people access reliable technology without paying unreasonable prices. THEOS PC is my way of turning that lifelong passion into something meaningful. We’re growing, learning, and building trust one honest transaction at a time.';
 
+export const BUSINESS_MILESTONES = {
+  totalSales: '50+',
+  servicesCompleted: '80+',
+  activeMembers: '200+',
+};
+
 export const FEATURED_TOURNAMENT = {
   title: 'THEOS FRAGFEST',
   subtitle: 'Valorant Duo Tournament',
@@ -68,7 +74,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   email: 'theospcenterprises@gmail.com',
   location: 'Chennai, Tamil Nadu, India',
   whatsappCommunityUrl: 'https://chat.whatsapp.com/KotLrIWcmfD6EwB2L6FbtB',
-  whatsappCommunityCount: '~195 members',
+  whatsappCommunityCount: '200+ members',
   redditUrl: 'https://www.reddit.com/r/Theos_PC/',
   instagramUrl: '',
   weekendServiceNote:
@@ -368,7 +374,7 @@ export const POLICY_DOCUMENTS: Record<string, PolicyDocument> = {
         heading: '1. About THEOS PC Enterprises',
         paragraphs: [
           'THEOS PC Enterprises is an independently operated PC hardware marketplace, sourcing network, and computer/console servicing business based in Chennai, Tamil Nadu, India. The business holds MSME/Udyam registration and is not currently GST registered. Accordingly, GST is not charged or added automatically to listed prices, and no GSTIN is claimed.',
-          'THEOS PC is not an officially authorised manufacturer service centre and is not affiliated with Team Everest or any other external employer or NGO.',
+          'THEOS PC is not an officially authorised manufacturer service centre and is not affiliated with any external employer or NGO.',
         ],
       },
       {
@@ -555,6 +561,9 @@ export const POLICY_DOCUMENTS: Record<string, PolicyDocument> = {
         paragraphs: [
           'Publishing a seller profile is optional. Your chosen display name, city and bio become public; an approved listing may link to your profile only when you consent to that association. Your Google email and private enquiry contact information are not copied into the profile. Do not share personal contact details, addresses, passwords or payment credentials in public profile fields or chat.',
           'Marketplace conversations are designed to be accessible only to their two participants through the app. They are not end-to-end encrypted. Closing a conversation stops new messages but does not erase its history. For support or data deletion requests, contact THEOS PC.',
+          'Seller verification is optional and involves a private request containing your Google email, public profile name, city and optional note, reviewed by authorised THEOS PC operators. If approved, only the matching public profile receives a verification badge; the request and internal response are not published.',
+          'After an eligible completed deal, buyers may submit a rating and review. Moderated public reviews show the rating, review text, product name and publication date, not the buyer account identifier. Avoid including personal information in reviews. Reports and their responses are private to the reporter and authorised operators. In-app activity notices are stored in your account.',
+          'With the reviewer’s permission, THEOS PC may manually display selected Google Business reviews, including the approved display name, rating and review or excerpt, with attribution and a link to Google. These are not automatically synchronised and do not represent every Google review. Contact THEOS PC to request removal. Google services are governed by Google’s own privacy terms.',
         ],
       },
       {
