@@ -23,14 +23,18 @@ export function AboutPage() {
         <p className="text-base text-slate-700 leading-relaxed max-w-3xl">
           What began as a deep interest in computers grew into an independent business focused on sourcing, troubleshooting, repairing, and selling hardware transparently.
         </p>
-        <div className="pt-3 grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-3xl">
+        <div className="pt-3 grid grid-cols-2 lg:grid-cols-4 gap-4 max-w-4xl">
           <div className="bg-white border border-slate-200 rounded-xl p-4">
             <p className="font-mono text-2xl font-bold text-slate-900 tabular-nums">{BUSINESS_MILESTONES.activeMembers}</p>
             <p className="text-xs text-slate-600 mt-1">Active community members</p>
           </div>
           <div className="bg-white border border-slate-200 rounded-xl p-4">
-            <p className="font-mono text-2xl font-bold text-slate-900 tabular-nums">{BUSINESS_MILESTONES.totalSales}</p>
-            <p className="text-xs text-slate-600 mt-1">Completed hardware sales</p>
+            <p className="font-mono text-2xl font-bold text-slate-900 tabular-nums">{BUSINESS_MILESTONES.pcBuilds}</p>
+            <p className="text-xs text-slate-600 mt-1">PC builds delivered</p>
+          </div>
+          <div className="bg-white border border-slate-200 rounded-xl p-4">
+            <p className="font-mono text-2xl font-bold text-slate-900 tabular-nums">{BUSINESS_MILESTONES.componentsSold}</p>
+            <p className="text-xs text-slate-600 mt-1">PC components sold</p>
           </div>
           <div className="bg-white border border-slate-200 rounded-xl p-4">
             <p className="font-mono text-2xl font-bold text-slate-900 tabular-nums">{BUSINESS_MILESTONES.servicesCompleted}</p>

@@ -102,16 +102,16 @@ export function HomePage({ onNavigate }: HomePageProps) {
               <p className="text-slate-400 mt-1">Active WhatsApp community</p>
             </div>
             <div>
-              <p className="font-mono text-lg font-semibold text-white tabular-nums">{BUSINESS_MILESTONES.totalSales}</p>
-              <p className="text-slate-400 mt-1">Completed hardware sales</p>
+              <p className="font-mono text-lg font-semibold text-white tabular-nums">{BUSINESS_MILESTONES.pcBuilds}</p>
+              <p className="text-slate-400 mt-1">PC builds delivered</p>
+            </div>
+            <div>
+              <p className="font-mono text-lg font-semibold text-white tabular-nums">{BUSINESS_MILESTONES.componentsSold}</p>
+              <p className="text-slate-400 mt-1">PC components sold</p>
             </div>
             <div>
               <p className="font-mono text-lg font-semibold text-white tabular-nums">{BUSINESS_MILESTONES.servicesCompleted}</p>
               <p className="text-slate-400 mt-1">PC &amp; console services completed</p>
-            </div>
-            <div>
-              <p className="font-mono text-lg font-semibold text-white">Weekend-First</p>
-              <p className="text-slate-400 mt-1">India dealer network &amp; Chennai service</p>
             </div>
           </div>
         </div>

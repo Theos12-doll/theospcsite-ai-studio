@@ -21,7 +21,8 @@ export const FOUNDER_NOTE =
   'Computers have been a part of my life for as long as I can remember. I have always wanted to build something of my own—something that helps people access reliable technology without paying unreasonable prices. THEOS PC is my way of turning that lifelong passion into something meaningful. We’re growing, learning, and building trust one honest transaction at a time.';
 
 export const BUSINESS_MILESTONES = {
-  totalSales: '50+',
+  pcBuilds: '75+',
+  componentsSold: '115+',
   servicesCompleted: '80+',
   activeMembers: '200+',
 };
@@ -93,9 +94,10 @@ export const DEFAULT_SERVICE_CATALOG: Omit<ServiceCatalogItem, 'id'>[] = [
     name: 'Full PC Cleaning',
     description:
       'Complete internal and external cleaning including dust removal from fans, heatsinks, filters, and cabinet interiors.',
-    onSitePrice: '₹999 + travel fare',
+    onSitePrice: '₹999 + ₹299 Chennai visit',
     offSitePrice: '₹750',
-    materialsNote: 'Off-site customers cover shipping / delivery both ways.',
+    materialsNote:
+      'Chennai core visit fee is ₹299 flat (outer areas ₹399–₹499 quoted upfront). Off-site customers cover shipping / delivery both ways.',
     turnaround: 'Weekend slot (same day to 2 days)',
     sortOrder: 1,
     active: true,
@@ -106,10 +108,11 @@ export const DEFAULT_SERVICE_CATALOG: Omit<ServiceCatalogItem, 'id'>[] = [
     name: 'PC Inspection & Troubleshooting',
     description:
       'Component-level diagnostic inspection and troubleshooting with repair or replacement recommendations after testing.',
-    onSitePrice: 'Not available (Off-site only)',
+    onSitePrice: '₹699 all-in (Chennai visit included)',
     offSitePrice: '₹499',
-    materialsNote: 'Diagnosis fee confirmed before service starts.',
-    turnaround: 'Typically 2–3 days testing',
+    materialsNote:
+      'On-site rate covers Chennai core travel + full PC diagnosis (outer areas quoted upfront). Diagnosis fee is confirmed before service starts.',
+    turnaround: 'Weekend slot / typically 2–3 days off-site',
     sortOrder: 2,
     active: true,
   },
@@ -119,7 +122,7 @@ export const DEFAULT_SERVICE_CATALOG: Omit<ServiceCatalogItem, 'id'>[] = [
     name: 'GPU Thermal Service',
     description:
       'Thermal pad and thermal paste replacement to address elevated temperatures and thermal throttling.',
-    onSitePrice: '₹1,499',
+    onSitePrice: 'Off-site only (bench testing required)',
     offSitePrice: '₹899',
     materialsNote:
       'Thermal pads + thermal paste materials reference: ₹4,000. Material costs are additional where applicable. Off-site shipping borne by customer.',
@@ -142,13 +145,13 @@ export const DEFAULT_SERVICE_CATALOG: Omit<ServiceCatalogItem, 'id'>[] = [
   {
     group: 'PC',
     section: 'GPU & Motherboard Services',
-    name: 'GPU Repair',
+    name: 'GPU Repair & Inspection',
     description:
-      'Hardware-level diagnostics and repair assessment for display artefacts, no-display, power rail, or fan/connector faults.',
-    onSitePrice: 'Not available',
+      'Bench-level diagnostics and repair assessment for display artefacts, no-display, power rail, or fan/connector faults.',
+    onSitePrice: 'Not available (Off-site bench only)',
     offSitePrice: 'Quote after inspection',
     materialsNote:
-      'Complex GPU repairs carry uncertain outcomes; not every fault is repairable. Diagnosis fee applies if approved beforehand.',
+      'Complex GPU faults require our dedicated test bench and carry uncertain outcomes; not every fault is repairable. Diagnosis fee applies if approved beforehand.',
     turnaround: 'Based on fault & parts availability',
     sortOrder: 5,
     active: true,
@@ -358,120 +361,122 @@ export interface PolicyDocument {
   slug: string;
   title: string;
   lastUpdated: string;
-  legalReviewFlag: string;
-  sections: { heading: string; paragraphs: string[]; reviewNote?: string }[];
+  summary: string;
+  sections: { heading: string; paragraphs: string[] }[];
 }
 
 export const POLICY_DOCUMENTS: Record<string, PolicyDocument> = {
   terms: {
     slug: 'terms',
     title: 'Terms and Conditions',
-    lastUpdated: 'Draft v1.0 · August 2025 (Editable)',
-    legalReviewFlag:
-      'These terms are initial draft operational principles. Sections touching consumer rights, dispute resolution, and limitation of liability should be reviewed by qualified Indian legal counsel before large-scale commercial launch.',
+    lastUpdated: 'Last updated: December 2026',
+    summary:
+      'Clear operational terms governing hardware enquiries, custom builds, refurbished sales, marketplace listings, and servicing with THEOS PC Enterprises.',
     sections: [
       {
         heading: '1. About THEOS PC Enterprises',
         paragraphs: [
-          'THEOS PC Enterprises is an independently operated PC hardware marketplace, sourcing network, and computer/console servicing business based in Chennai, Tamil Nadu, India. The business holds MSME/Udyam registration and is not currently GST registered. Accordingly, GST is not charged or added automatically to listed prices, and no GSTIN is claimed.',
-          'THEOS PC is not an officially authorised manufacturer service centre and is not affiliated with any external employer or NGO.',
+          'THEOS PC Enterprises is an independently operated PC hardware marketplace, custom PC builder, sourcing network, and computer/console servicing business based in Chennai, Tamil Nadu, India. The business holds MSME/Udyam registration and is not currently GST registered, so GST is not charged or added to listed prices.',
+          'THEOS PC is not an officially authorised manufacturer service centre and is not affiliated with, endorsed by, or operated by any external employer or NGO.',
         ],
       },
       {
-        heading: '2. Marketplace Listings & Availability',
+        heading: '2. Listings, Pricing & Availability',
         paragraphs: [
-          'All hardware listings are subject to manual availability confirmation. Prices and stock status may change without prior notice. Please contact THEOS PC directly via WhatsApp or email before initiating any payment.',
-          'Items marked as "Sourced via Dealer" or "Seller Consignment" are not represented as owned THEOS PC stock until acquired.',
+          'All hardware listings are subject to manual availability confirmation. Prices and stock status may change prior to order confirmation. Please confirm availability directly with THEOS PC via WhatsApp or email before initiating any payment.',
+          'Items marked as "Sourced via Dealer" or "Seller Consignment" are identified transparently and are not represented as owned THEOS PC stock until acquired.',
         ],
       },
       {
-        heading: '3. Used, Refurbished & Recovered Hardware',
+        heading: '3. New, Pre-Owned & Refurbished Hardware',
         paragraphs: [
-          'Pre-owned, refurbished, or recovered hardware may exhibit normal cosmetic wear or disclosed operational quirks. All known defects, repair history available to us, and testing status are stated on the listing page prior to confirmation.',
+          'Every pre-owned, refurbished, or recovered item is clearly labelled as such on its listing page and may show normal cosmetic wear. Testing status, known faults, repair history available to us, and applicable warranty duration are disclosed prior to purchase.',
         ],
       },
       {
-        heading: '4. Submitting Enquiries (WTB / WTS / Services)',
+        heading: '4. Enquiries, Bookings & Concierge Services',
         paragraphs: [
-          'Submitting a Want to Buy (WTB), Want to Sell (WTS), or Service Booking form creates a structured enquiry only and does not form a binding sale, purchase offer, or repair guarantee. THEOS PC reserves the right to inspect, negotiate, decline, or reject any submission.',
+          'Submitting a Want to Buy (WTB), Want to Sell (WTS), product enquiry, or service booking form creates a service/purchase enquiry only and does not form a binding sale until confirmed in writing by THEOS PC. We reserve the right to inspect, quote, decline, or reject any submission.',
         ],
       },
       {
         heading: '5. Consumer Rights & Governing Law',
         paragraphs: [
-          'Nothing in these terms is intended to exclude or limit mandatory statutory rights available to consumers under applicable Indian law, including the Consumer Protection Act, 2019 and the Indian Contract Act, 1872.',
+          'These terms are governed by the laws of India, including the Consumer Protection Act, 2019, the Consumer Protection (E-Commerce) Rules, 2020, and the Indian Contract Act, 1872. Nothing in these policies limits or waives any mandatory statutory rights available to buyers under Indian law. Any unresolved disputes shall be subject to the jurisdiction of competent courts in Chennai, Tamil Nadu.',
         ],
-        reviewNote: 'Confirm jurisdiction clause wording (Chennai courts) with Indian counsel.',
       },
     ],
   },
   warranty: {
     slug: 'warranty',
     title: 'Warranty Policy',
-    lastUpdated: 'Draft v1.0 · August 2025 (Editable)',
-    legalReviewFlag:
-      'Review the proposed 97% refund / 3% diagnostic deduction clause and extended warranty cancellation terms with Indian legal counsel to ensure compliance with applicable consumer protection laws.',
+    lastUpdated: 'Last updated: December 2026',
+    summary:
+      'How THEOS PC testing warranties, manufacturer warranty pass-throughs, and optional extended coverage work on eligible hardware.',
     sections: [
       {
         heading: '1. Eligibility & Invoice Requirement',
         paragraphs: [
-          'Only products explicitly marked as carrying a THEOS PC warranty receive that coverage. The original THEOS PC invoice must be retained, and the exact warranty duration, start date, and recorded serial number must match the invoice.',
-          'Items carrying remaining manufacturer warranty are governed directly by the respective manufacturer’s terms.',
+          'Only items explicitly stated as carrying a THEOS PC warranty on the listing and invoice receive THEOS PC warranty coverage. Keep your original invoice—warranty eligibility requires a matching invoice reference, start date, warranty duration, and intact serial number.',
+          'Products with active brand/manufacturer warranty are governed directly by the respective manufacturer’s official service policy.',
         ],
       },
       {
-        heading: '2. Inspection & Claim Resolution',
+        heading: '2. Inspection & Resolution Timeline',
         paragraphs: [
-          'All warranty claims require physical inspection and verification by THEOS PC. Used or refurbished hardware claims may require 14–28 days for inspection, sourcing of replacement parts, and resolution.',
+          'Warranty claims require physical inspection and bench verification by THEOS PC. Because used and refurbished parts may require sourcing equivalent components, resolution typically takes 14–28 days from receipt of the item.',
         ],
       },
       {
-        heading: '3. Proposed Remedy for Qualifying Faults',
+        heading: '3. Remedy for Qualifying Faults',
         paragraphs: [
-          'Where a qualifying product under active THEOS PC warranty develops an inherent fault not caused by buyer mishandling and cannot be repaired, the proposed commercial resolution is either a replacement of equivalent agreed value or a 97% refund of the product price. The 3% deduction reflects disclosed diagnostic and technician handling costs where legally permissible.',
-          'No 97% refund is promised where damage results from buyer misuse, mishandling, or an excluded event.',
-        ],
-        reviewNote: 'Verify enforceability of the 3% diagnostic deduction under Indian Consumer Protection rules.',
-      },
-      {
-        heading: '4. Exclusions',
-        paragraphs: [
-          'Subject to applicable law and physical evidence from inspection, exclusions may include physical or drop damage, liquid ingress, corrosion, unauthorised repairs or BIOS tampering, missing/altered serial stickers, and user-induced electrical/surge damage.',
+          'If a product under active THEOS PC warranty develops an inherent hardware fault not caused by misuse, electrical surge, or physical damage, we will repair it, provide an equivalent-value replacement, or issue a refund of the agreed product price if repair/replacement is not feasible. Shipping terms are confirmed clearly during claim intake.',
         ],
       },
       {
-        heading: '5. Proposed Extended Warranty Options',
+        heading: '4. What Is Not Covered',
         paragraphs: [
-          'Standard extended warranty proposal: 5% of product price. Products priced above ₹99,999: 9.2%. Products below ₹20,000: negotiable. Eligibility and duration are quoted individually on the invoice.',
-          'Proposed cancellation term: no voluntary cancellation after purchase, subject to mandatory consumer protection rights.',
+          'Warranty does not cover physical/drop damage, liquid spills or corrosion, bent pins caused during installation, power-surge/electrical damage from faulty PSUs or wiring, unauthorised repairs or BIOS tampering, crypto-mining abuse where excluded, or removed/altered serial stickers.',
         ],
-        reviewNote: 'Review non-cancellable extended warranty language with counsel.',
+      },
+      {
+        heading: '5. Optional Extended Warranty',
+        paragraphs: [
+          'Extended coverage may be offered per item and is documented explicitly on the invoice: 5% of product price for standard eligible hardware, 9.2% for items above ₹99,999, and quoted individually for items below ₹20,000. Terms, duration, and exclusions are confirmed in writing before payment.',
+        ],
       },
     ],
   },
   returns: {
     slug: 'returns',
     title: 'Returns and Refund Policy',
-    lastUpdated: 'Draft v1.0 · August 2025 (Editable)',
-    legalReviewFlag:
-      'Review change-of-mind return restrictions against applicable E-Commerce Rules under Indian consumer law.',
+    lastUpdated: 'Last updated: December 2026',
+    summary:
+      'Because every item is individually tested and documented before dispatch, we do not offer change-of-mind returns—but defective, DOA, or misdescribed items are fully protected.',
     sections: [
       {
-        heading: '1. No Voluntary Change-of-Mind Returns',
+        heading: '1. Tested-Before-Dispatch Policy (No Change-of-Mind Returns)',
         paragraphs: [
-          'Because THEOS PC deals largely in individually sourced, pre-owned, refurbished, and tested PC hardware, we do not offer voluntary change-of-mind returns or automatic refunds after delivery simply because a buyer changes preference or compatibility assumptions.',
+          'Every PC build and component is tested, photographed, and confirmed against listing specs before shipping. Because we deal largely in individually sourced, pre-owned, and refurbished hardware, we do not offer voluntary change-of-mind returns or compatibility-assumption refunds once a working item matching its description has been delivered.',
         ],
       },
       {
-        heading: '2. Disputes & Disclosed Condition',
+        heading: '2. Faulty, DOA, or Not-As-Described Items',
         paragraphs: [
-          'If a product arrives materially different from its listing description or inspection record, contact THEOS PC immediately with unboxing video evidence and invoice reference. Disputes are evaluated transparently against the listing details, pre-dispatch evidence, inspection record, and applicable law.',
+          'If an item arrives dead on arrival (DOA), damaged in transit, defective, or materially different from its listing description, contact THEOS PC within 48 hours of delivery with your invoice reference and a continuous, unedited unboxing video showing the sealed package and serial label.',
+          'Once verified against our pre-dispatch test and packaging records, we will resolve the issue via repair, equivalent replacement, or a full refund of the product price to your original payment method (or confirmed UPI) within 5–7 business days of receiving the returned item.',
         ],
       },
       {
-        heading: '3. Statutory Rights Preserved',
+        heading: '3. How to Raise a Return Request',
         paragraphs: [
-          'This policy does not attempt to waive or remove any mandatory rights or remedies granted to buyers under Indian consumer law.',
+          'Message us on WhatsApp (+91 88380 22016) or email theospcenterprises@gmail.com with your invoice ID, unboxing video, and a short summary of the fault. Do not ship an item back before receiving return instructions.',
+        ],
+      },
+      {
+        heading: '4. Statutory Consumer Rights',
+        paragraphs: [
+          'Nothing in this policy restricts your right under the Consumer Protection Act, 2019 to seek repair, replacement, or refund for goods that are defective, deficient, or not as advertised.',
         ],
       },
     ],
@@ -479,26 +484,26 @@ export const POLICY_DOCUMENTS: Record<string, PolicyDocument> = {
   shipping: {
     slug: 'shipping',
     title: 'Shipping and Delivery Policy',
-    lastUpdated: 'Draft v1.0 · August 2025 (Editable)',
-    legalReviewFlag:
-      'Confirm transit-risk allocation wording with legal counsel; do not attempt to disclaim non-excludable liability.',
+    lastUpdated: 'Last updated: December 2026',
+    summary:
+      'Pre-dispatch test proof, safe packaging, courier tracking updates over WhatsApp, and clear shipping cost responsibility across India.',
     sections: [
       {
         heading: '1. Courier Selection & Cost Responsibility',
         paragraphs: [
-          'For off-site hardware sales and repair services, courier selection and shipping costs are confirmed in writing prior to dispatch. For off-site PC/GPU/console service bookings, customers generally cover shipping/delivery charges both ways unless explicitly agreed otherwise.',
+          'Courier partners, transit timelines, and shipping charges are confirmed in writing before dispatch. Optional transit insurance is offered where supported by the carrier. For off-site PC, GPU, or console service bookings (and Refurb & Sell Concierge drop-offs), customers cover shipping/delivery charges both ways unless agreed otherwise.',
         ],
       },
       {
-        heading: '2. Packaging Evidence & Tracking',
+        heading: '2. Pre-Dispatch Proof & WhatsApp Tracking',
         paragraphs: [
-          'THEOS PC documents dispatch condition using pre-shipment photographs, packaging verification, and courier tracking details shared over WhatsApp. Buyers are strongly encouraged to record a continuous unboxing video for claim clarity.',
+          'Before dispatching any order, THEOS PC shares pre-shipment photos/condition proof, packaging verification, and courier AWB tracking updates directly on the buyer’s or seller’s WhatsApp number.',
         ],
       },
       {
-        heading: '3. Transit Risk & Schedule',
+        heading: '3. Receiving & Transit Claims',
         paragraphs: [
-          'We offer courier choices with optional transit insurance where supported. Transit timelines depend on carrier operations across India. Liability limitations are subject to applicable Indian law and carrier terms.',
+          'Please inspect outer packaging before accepting delivery and record a continuous, unedited unboxing video showing the shipping label and item condition. If a shipment arrives visibly damaged or tampered with, notify THEOS PC within 48 hours so we can assist with verification and any applicable carrier insurance claim.',
         ],
       },
     ],
@@ -506,32 +511,33 @@ export const POLICY_DOCUMENTS: Record<string, PolicyDocument> = {
   'repair-agreement': {
     slug: 'repair-agreement',
     title: 'Repair and Service Agreement',
-    lastUpdated: 'Draft v1.0 · August 2025 (Editable)',
-    legalReviewFlag:
-      'Confirm diagnostic fee retention and unsuccessful-repair risk disclosure clauses with legal counsel.',
+    lastUpdated: 'Last updated: December 2026',
+    summary:
+      'Upfront visit and diagnostic fees, weekend-first scheduling, pre-service documentation, and honest expectations for complex component repairs.',
     sections: [
       {
-        heading: '1. Weekend-Primary Service Schedule',
+        heading: '1. Weekend-First Schedule',
         paragraphs: [
-          'THEOS PC currently operates repair and cleaning services primarily during weekends because the founder holds separate weekday employment. Immediate weekday turnaround is not guaranteed. Off-site services may require shipping.',
+          'Repair, cleaning, and on-site visits are operated primarily on weekends (Saturday & Sunday). Submit a booking request anytime—we confirm your exact slot over WhatsApp before any payment or dispatch.',
         ],
       },
       {
-        heading: '2. Pre-Service Inspection & Records',
+        heading: '2. Transparent Upfront Visit & Diagnostic Pricing',
         paragraphs: [
-          'Every device booked for service undergoes pre-service intake recording device condition, serial number (kept private), and photographs before and after work.',
+          'Chennai core on-site visit/booking fee is ₹299 flat (outer areas quoted at ₹399–₹499 upfront). On-site full PC diagnosis is ₹699 all-in (including Chennai core travel). Off-site bench PC diagnosis is ₹499. GPU thermal/repair services and all console/controller services are handled off-site on our dedicated test bench only.',
+          'Chargeable repairs only begin after you approve the written quotation. If you decline a repair after diagnosis, only the agreed diagnostic fee (and return shipping, if off-site) applies.',
         ],
       },
       {
-        heading: '3. Diagnostic Fees & Customer Approval',
+        heading: '3. Pre-Service Intake & Records',
         paragraphs: [
-          'Where a diagnostic fee applies (for example, ₹499 for off-site PC inspection), it is disclosed and confirmed before work begins. Chargeable repairs proceed only after customer approval of the quotation. Customers may decline the repair after diagnosis, subject to the disclosed diagnostic fee and return shipping.',
+          'Every device booked for service receives intake documentation recording existing cosmetic condition, serial number (kept private), and before/after service photos.',
         ],
       },
       {
-        heading: '4. Complex Repairs & Uncertain Outcomes',
+        heading: '4. Complex Board-Level Repairs',
         paragraphs: [
-          'Hardware-level GPU, motherboard BIOS, and Blue Light Dead console repairs carry inherent technical risks and uncertain outcomes. Some severely damaged or previously worked-on boards may not be recoverable, and an existing intermittent fault can fail permanently under diagnostic testing. THEOS PC does not promise that every repair will succeed.',
+          'Hardware-level GPU repairs, bricked BIOS recovery, and console motherboard faults carry inherent technical risk. Severely damaged or previously repaired boards may not be recoverable, and an existing intermittent fault can fail permanently during testing. We always disclose feasibility transparently before proceeding.',
         ],
       },
     ],
@@ -539,43 +545,41 @@ export const POLICY_DOCUMENTS: Record<string, PolicyDocument> = {
   privacy: {
     slug: 'privacy',
     title: 'Privacy Policy',
-    lastUpdated: 'Draft v1.0 · August 2025 (Editable)',
-    legalReviewFlag:
-      'Verify alignment with India’s Digital Personal Data Protection (DPDP) Act requirements as business scale grows.',
+    lastUpdated: 'Last updated: December 2026',
+    summary:
+      'How THEOS PC collects, protects, and lets you manage your personal information in line with India’s Digital Personal Data Protection (DPDP) Act, 2023.',
     sections: [
       {
-        heading: '1. Information We Collect',
+        heading: '1. Information We Collect & Purpose',
         paragraphs: [
-          'When you submit a WTB, WTS, product enquiry, or service booking, we collect your name, WhatsApp/phone number, optional email, city/PIN code, hardware details, and voluntarily uploaded reference images. Serial numbers submitted via WTS or Service forms are stored privately for verification and warranty records.',
-          'When you use Google sign-in, Firebase Authentication maintains your account identifier and Google account details. Signed-in marketplace enquiries can be linked to your account to show request status. If you start a conversation, its participants, listing, message text and timestamps are stored in Firestore.',
+          'We collect only the information needed to respond to your enquiry, service booking, warranty record, or marketplace account: your name, WhatsApp/phone number, optional email, city/PIN code, hardware details, and voluntarily uploaded photos. Serial numbers submitted via WTS or Service forms are stored privately solely for verification and warranty tracking.',
+          'If you sign in with Google, Firebase Authentication manages your account ID and verified email. Signed-in enquiries, conversations, seller profiles, verification requests, reviews, reports, and in-app notifications are stored in access-controlled Firestore collections.',
         ],
       },
       {
-        heading: '2. How We Use & Protect Data',
+        heading: '2. Security Safeguards',
         paragraphs: [
-          'Enquiry data is used strictly to respond to requests, perform inspections, track warranties, and maintain business records inside access-controlled Firebase Firestore collections. Customer phone numbers, addresses, serial numbers, dealer contacts, acquisition costs, and internal margins are never published on public pages.',
+          'All traffic runs over HTTPS. Data is protected by role-based Firestore security rules so private enquiries, phone numbers, addresses, serial numbers, dealer contacts, and admin logs are never publicly readable. We do not sell or rent customer data to third parties.',
         ],
       },
       {
-        heading: '3. Seller Profiles & Messages',
+        heading: '3. Seller Profiles, Chat, Reviews & Google Feedback',
         paragraphs: [
-          'Publishing a seller profile is optional. Your chosen display name, city and bio become public; an approved listing may link to your profile only when you consent to that association. Your Google email and private enquiry contact information are not copied into the profile. Do not share personal contact details, addresses, passwords or payment credentials in public profile fields or chat.',
-          'Marketplace conversations are designed to be accessible only to their two participants through the app. They are not end-to-end encrypted. Closing a conversation stops new messages but does not erase its history. For support or data deletion requests, contact THEOS PC.',
-          'Seller verification is optional and involves a private request containing your Google email, public profile name, city and optional note, reviewed by authorised THEOS PC operators. If approved, only the matching public profile receives a verification badge; the request and internal response are not published.',
-          'After an eligible completed deal, buyers may submit a rating and review. Moderated public reviews show the rating, review text, product name and publication date, not the buyer account identifier. Avoid including personal information in reviews. Reports and their responses are private to the reporter and authorised operators. In-app activity notices are stored in your account.',
-          'With the reviewer’s permission, THEOS PC may manually display selected Google Business reviews, including the approved display name, rating and review or excerpt, with attribution and a link to Google. These are not automatically synchronised and do not represent every Google review. Contact THEOS PC to request removal. Google services are governed by Google’s own privacy terms.',
+          'Publishing a seller profile is optional and displays only the display name, city, and bio you choose—never your Google email or private contact details. Do not post phone numbers, addresses, passwords, or payment credentials in public profiles or chat. Marketplace chats are restricted to the two participants in the app (not end-to-end encrypted).',
+          'Seller verification is optional; only the approved badge status is public while request notes and emails remain private. Moderated marketplace reviews publish rating, review text, product name, and date without exposing buyer identity. Reports and their responses remain private to the reporter and authorised operators.',
+          'Selected Google Business reviews are added manually with reviewer permission, proper attribution, and a link to Google. Contact us anytime to request removal of a displayed review.',
         ],
       },
       {
         heading: '4. Public TSPC Verification Records',
         paragraphs: [
-          'Public certificate verification displays only non-personal hardware inspection details (model, test notes, status, date, and technician name) when queried by an exact Certificate ID.',
+          'Public certificate lookup displays only non-personal hardware inspection details (model, test notes, status, date, and technician name) when queried by an exact Certificate ID.',
         ],
       },
       {
-        heading: '5. Contact & Data Requests',
+        heading: '5. Your Data Rights & Consent Withdrawal',
         paragraphs: [
-          'To request correction or deletion of your enquiry details (where not required for statutory warranty or invoice records), email theospcenterprises@gmail.com.',
+          'Under India’s DPDP Act, 2023, you may request access to, correction of, or deletion of your personal data (except records required for active warranties, invoices, or legal compliance) by emailing theospcenterprises@gmail.com. We will respond within our grievance resolution timelines below.',
         ],
       },
     ],

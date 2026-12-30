@@ -185,6 +185,32 @@ export function WtsPage({ onNavigate }: WtsPageProps) {
         <p><strong>₹0 listing fee.</strong> A completed transaction handled by THEOS PC may incur an agreed success fee. Optional inspection, shipping and warranty services are quoted separately before commitment.</p>
         <button className="text-brand-700 font-semibold mt-2 cursor-pointer" onClick={() => onNavigate('/marketplace-guide')}>Read the marketplace guide</button>
       </div>
+
+      <div className="bg-white border border-slate-200 rounded-xl p-5 mb-4 space-y-3">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-wider text-brand-700">Optional Concierge Package</p>
+          <h2 className="text-base font-bold text-slate-900 mt-0.5">Send-to-THEOS Refurb &amp; Sell Service</h2>
+          <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+            Ship your PC or component to us. We handle full testing, deep cleaning, fresh thermal paste, condition photos, listing prep, buyer coordination, and <strong>WhatsApp updates</strong> (packing proof, courier tracking, and confirmation) with an agreed checking/warranty window. Customer covers shipping both ways.
+          </p>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+          <div className="bg-slate-50 border border-slate-200 rounded-lg p-3">
+            <p className="text-slate-500">Item value under ₹10,000</p>
+            <p className="font-mono font-bold text-slate-900 mt-0.5">₹1,299 – ₹1,499</p>
+          </div>
+          <div className="bg-slate-50 border border-slate-200 rounded-lg p-3">
+            <p className="text-slate-500">Item value ₹10,000 – ₹30,000</p>
+            <p className="font-mono font-bold text-slate-900 mt-0.5">₹2,000</p>
+          </div>
+          <div className="bg-slate-50 border border-slate-200 rounded-lg p-3">
+            <p className="text-slate-500">Item value ₹30,000+</p>
+            <p className="font-mono font-bold text-slate-900 mt-0.5">₹2,500 – ₹3,000</p>
+          </div>
+        </div>
+        <p className="text-[11px] text-slate-500">Exact fee is confirmed in writing based on item value and work required before you ship.</p>
+      </div>
+
       <div className="bg-slate-100 border border-slate-200 rounded-lg px-4 py-3 text-sm text-slate-700 mb-6">
         Submitting a selling enquiry does not guarantee acceptance or a purchase offer. THEOS PC may inspect, negotiate, reject, or decline any product.
       </div>
